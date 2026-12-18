@@ -33,6 +33,8 @@ function Inbox() {
   const dq = useDebounced(q);
   const [hotFirst, setHotFirst] = useState(false);
   const [list, setList] = useState<ConversationSummary[] | null>(null);
+  const [extra, setExtra] = useState<ConversationSummary[]>([]); // pages loaded with "Load more" (the 8s refresh only re-reads the first page)
+  const [loadingMore, setLoadingMore] = useState(false);
   const [total, setTotal] = useState(0);
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof inbox.summary>> | null>(null);
   const [activeId, setActiveId] = useState<string | null>(params.get("c"));
@@ -40,11 +42,23 @@ function Inbox() {
   const [hasAccount, setHasAccount] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const PAGE = 60;
+  const listParams = useCallback((offset = 0) => {
+    const p = filter === "resolved" ? { status: "resolved" } : filter === "mine" ? { status: "open", assigned: "me" } : filter === "unassigned" ? { status: "open", assigned: "unassigned" }
+      : filter === "human" || filter === "ai" ? { status: "open", handler: filter } : { status: "open" };
+    return { ...p, q: dq || undefined, sort: (hotFirst ? "hot_first" : "recent") as "hot_first" | "recent", limit: PAGE, offset };
+  }, [filter, dq, hotFirst]);
+  useEffect(() => { setExtra([]); }, [filter, dq, hotFirst]);
+  const shownList = list ? [...list, ...extra.filter((e) => !list.some((l) => l.id === e.id))] : null;
+  const loadMore = async () => {
+    if (!list) return;
+    setLoadingMore(true);
+    try { const r = await inbox.list(listParams(list.length + extra.length)); setExtra((cur) => [...cur, ...r.items]); } catch (e) { setError(errorMessage(e, "Couldn't load more conversations.")); } finally { setLoadingMore(false); }
+  };
+
   const loadList = useCallback(async () => {
     try {
-      const p = filter === "resolved" ? { status: "resolved" } : filter === "mine" ? { status: "open", assigned: "me" } : filter === "unassigned" ? { status: "open", assigned: "unassigned" }
-        : filter === "human" || filter === "ai" ? { status: "open", handler: filter } : { status: "open" };
-      const [l, s] = await Promise.all([inbox.list({ ...p, q: dq || undefined, sort: hotFirst ? "hot_first" : "recent", limit: 60 }), inbox.summary()]);
+      const [l, s] = await Promise.all([inbox.list(listParams()), inbox.summary()]);
       setList(l.items);
       setTotal(l.total);
       setSummary(s);
@@ -52,7 +66,7 @@ function Inbox() {
     } catch (e) {
       setError(errorMessage(e, "Couldn't load conversations."));
     }
-  }, [filter, dq, hotFirst]);
+  }, [listParams]);
 
   usePoll(loadList, 8000, [filter, dq, hotFirst]);
   useEffect(() => {
@@ -102,7 +116,7 @@ function Inbox() {
           {error && <div className="p-3"><Alert>{error}</Alert></div>}
           {!list && !error && <Spinner />}
           {list && list.length === 0 && <div className="px-6 py-16 text-center text-[13px] text-white/40">{dq ? "No conversations match your search." : filter === "resolved" ? "No resolved conversations yet." : filter === "human" ? "Nobody needs a person right now. The AI is handling every chat." : "No conversations here yet. Messages from customers appear instantly."}</div>}
-          {list?.map((c) => (
+          {shownList?.map((c) => (
             <button key={c.id} onClick={() => open(c.id)} className={cx("flex w-full items-start gap-3 border-b border-white/5 px-4 py-3 text-left transition hover:bg-white/[0.04]", activeId === c.id && "bg-white/[0.07]")}>
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-[14px] font-semibold text-white">{(c.contact.name.replace("+", "")[0] ?? "?").toUpperCase()}</div>
               <div className="min-w-0 flex-1">
@@ -125,7 +139,7 @@ function Inbox() {
               </div>
             </button>
           ))}
-          {list && total > list.length && <div className="p-3 text-center text-[12px] text-white/35">Showing {list.length} of {total}. Use search to narrow down.</div>}
+          {shownList && total > shownList.length && <div className="p-3 text-center"><div className="mb-2 text-[12px] text-white/35">Showing {shownList.length} of {total}</div><Button size="sm" variant="ghost" loading={loadingMore} onClick={() => void loadMore()}>Load more</Button></div>}
         </div>
       </aside>
 
@@ -148,6 +162,10 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
   const canWrite = role !== "viewer";
   const [conv, setConv] = useState<ConversationDetail | null>(null);
   const [msgs, setMsgs] = useState<ChatMessage[] | null>(null);
+  const [older, setOlder] = useState<ChatMessage[]>([]); // history loaded with "Load older messages" (the 3s refresh only re-reads the newest 100)
+  const [olderMore, setOlderMore] = useState<boolean | null>(null);
+  const [latestMore, setLatestMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [windowOpen, setWindowOpen] = useState(true);
   const [text, setText] = useState("");
   const [mode, setMode] = useState<"reply" | "note">("reply");
@@ -171,9 +189,28 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
     try {
       const r = await inbox.messages(id, { limit: 100 });
       setMsgs(r.items);
+      setLatestMore(r.has_more);
       setWindowOpen(r.window_open);
     } catch { /* keep the last good list */ }
   }, [id]);
+
+  useEffect(() => { setOlder([]); setOlderMore(null); }, [id]);
+  const allMsgs = msgs ? [...older.filter((o) => !msgs.some((m) => m.id === o.id)), ...msgs] : null;
+  const hasMore = olderMore ?? latestMore;
+  const loadOlder = async () => {
+    const first = allMsgs?.[0];
+    if (!first) return;
+    setLoadingOlder(true);
+    try {
+      const el = scroller.current;
+      const before = el?.scrollHeight ?? 0;
+      const r = await inbox.messages(id, { limit: 100, before: first.created_at });
+      stick.current = false; // keep the reader where they are instead of jumping to the newest message
+      setOlder((cur) => [...r.items, ...cur]);
+      setOlderMore(r.has_more);
+      setTimeout(() => { if (el) el.scrollTop += el.scrollHeight - before; }, 50);
+    } catch (e) { setErr(errorMessage(e)); } finally { setLoadingOlder(false); }
+  };
 
   useEffect(() => { void loadConv(); inbox.read(id).then(onChanged).catch(() => {}); getSettings().then((s) => setQuick((s.settings.quick_replies as typeof quick) ?? [])).catch(() => {}); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   usePoll(loadMsgs, 3000, [id]);
@@ -258,8 +295,9 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
         <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgba(0,146,107,0.05),transparent_60%)] px-4 py-4"
           onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120; }}>
           {!msgs && <Spinner />}
+          {hasMore && <div className="pb-3 text-center"><Button size="sm" variant="ghost" loading={loadingOlder} onClick={() => void loadOlder()}>Load older messages</Button></div>}
           {msgs?.length === 0 && <div className="py-16 text-center text-[13px] text-white/40">No messages yet. Say hello 👋</div>}
-          {msgs?.map((m, i) => <Bubble key={m.id} m={m} prev={msgs[i - 1]} members={members} />)}
+          {allMsgs?.map((m, i) => <Bubble key={m.id} m={m} prev={allMsgs[i - 1]} members={members} />)}
           <div ref={bottomRef} />
         </div>
 
