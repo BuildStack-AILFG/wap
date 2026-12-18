@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Lock, X } from "lucide-react";
+import { ChevronDown, Lock, X } from "lucide-react";
 import { useIsLocked } from "./UpgradeGate";
 import { QUICK_LINKS, NAV_GROUPS, RAIL_LINKS, SIDEBAR_WIDTH, type NavItem, type NavGroup } from "./navConfig";
 
@@ -150,6 +150,13 @@ export default function Sidebar() {
   const [isMobile, setIsMobile] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredGroupId, setHoveredGroupId] = useState<string | null>(null);
+  // Phone menu: groups are collapsible. The group holding the current page is opened automatically.
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
+  const toggleGroup = (id: string) => setOpenGroups((cur) => { const next = new Set(cur); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  useEffect(() => {
+    const g = NAV_GROUPS.find((x) => groupHasActiveChild(pathname, x));
+    if (g) setOpenGroups((cur) => (cur.has(g.id) ? cur : new Set(cur).add(g.id)));
+  }, [pathname]);
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 1024);
@@ -264,13 +271,18 @@ export default function Sidebar() {
               <div className="mt-3 space-y-3">
                 {NAV_GROUPS.map((group) => (
                   <div key={group.id}>
-                    <p className="mb-1 flex items-center gap-1.5 px-2" style={{ fontSize: 12, fontWeight: 500, color: SECTION_TITLE_COLOR }}>
-                      {group.label}
-                      {group.badge === "new" && (
-                        <span className="rounded-full bg-violet-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">New</span>
-                      )}
-                    </p>
-                    <div className="space-y-2">
+                    <button type="button" onClick={() => toggleGroup(group.id)} aria-expanded={openGroups.has(group.id)}
+                      className="flex min-h-11 w-full items-center gap-2 rounded px-2 text-left hover:bg-white/5" style={{ fontSize: 14, fontWeight: 500, color: openGroups.has(group.id) ? TEXT_ACTIVE : SECTION_TITLE_COLOR }}>
+                      <group.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      <span className="flex flex-1 items-center gap-1.5">
+                        {group.label}
+                        {group.badge === "new" && (
+                          <span className="rounded-full bg-violet-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">New</span>
+                        )}
+                      </span>
+                      <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${openGroups.has(group.id) ? "rotate-180" : ""}`} />
+                    </button>
+                    {openGroups.has(group.id) && <div className="mt-1 space-y-2 pb-1 pl-2">
                       {group.sections.map((section, i) => (
                         <div key={section.label ?? i}>
                           {section.label && (
@@ -285,7 +297,7 @@ export default function Sidebar() {
                           </div>
                         </div>
                       ))}
-                    </div>
+                    </div>}
                   </div>
                 ))}
               </div>
