@@ -21,7 +21,6 @@ import SalesEngineSection from "@/components/landing/SalesEngineSection";
 import RevenueCalculator from "@/components/landing/RevenueCalculator";
 import ValueStrip from "@/components/landing/ValueStrip";
 import ScrollToTopButton from "@/components/landing/ScrollToTopButton";
-import BookDemoButton from "@/components/landing/BookDemoButton";
 import BookDemoModal from "@/components/landing/BookDemoModal";
 import Footer from "@/components/landing/Footer";
 import { Reveal } from "@/components/landing/Reveal";
@@ -58,7 +57,6 @@ export default function HomeClient({ pricing, startPrice = 799, trialDays = 14 }
         <Reveal><LandingCTA onGetStarted={handleGetStarted} onBookDemo={handleBookDemo} /></Reveal>
         <Footer />
         <ScrollToTopButton />
-        <BookDemoButton aboveChat />
         <BookDemoModal open={demoOpen} onClose={() => setDemoOpen(false)} />
       </div>
     </SmoothScroll>
