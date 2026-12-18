@@ -14,8 +14,9 @@ import AssignmentRules from "@/components/dashboard/AssignmentRules";
 import { UpgradeGate, useHasFeature } from "@/components/dashboard/UpgradeGate";
 import BillingTab from "@/components/sales/BillingTab";
 import PaymentsTab from "@/components/sales/PaymentsTab";
+import OwnerBriefingTab from "@/components/dashboard/OwnerBriefingTab";
 
-type TabId = "workspace" | "billing" | "payments" | "team" | "assignment" | "quick" | "developer" | "account";
+type TabId = "workspace" | "billing" | "payments" | "briefing" | "team" | "assignment" | "quick" | "developer" | "account";
 
 export default function SettingsPage() {
   return <Suspense fallback={<Spinner />}><Settings /></Suspense>;
@@ -32,7 +33,7 @@ function Settings() {
   const [tab, setTabState] = useState<TabId>(initial);
   useEffect(() => { const t = params.get("tab") as TabId | null; if (t) setTabState(t); }, [params]);
   const setTab = (t: TabId) => { setTabState(t); router.replace(`/dashboard/settings?tab=${t}`, { scroll: false }); };
-  const tabs: { id: TabId; label: string }[] = [{ id: "workspace", label: "Workspace" }, ...(manager ? [{ id: "billing" as const, label: "Plan & billing" }, { id: "payments" as const, label: "Payments" }] : []), { id: "team", label: "Team" }, ...(manager ? [{ id: "assignment" as const, label: "Assignment" }] : []), { id: "quick", label: "Quick replies" }, ...(manager ? [{ id: "developer" as const, label: "Developer" }] : []), { id: "account", label: "Account" }];
+  const tabs: { id: TabId; label: string }[] = [{ id: "workspace", label: "Workspace" }, ...(manager ? [{ id: "billing" as const, label: "Plan & billing" }, { id: "payments" as const, label: "Payments" }, { id: "briefing" as const, label: "Owner briefing" }] : []), { id: "team", label: "Team" }, ...(manager ? [{ id: "assignment" as const, label: "Assignment" }] : []), { id: "quick", label: "Quick replies" }, ...(manager ? [{ id: "developer" as const, label: "Developer" }] : []), { id: "account", label: "Account" }];
 
   return (
     <Page>
@@ -41,6 +42,7 @@ function Settings() {
       {tab === "workspace" && <WorkspaceTab manager={manager} />}
       {tab === "billing" && manager && <BillingTab />}
       {tab === "payments" && manager && <PaymentsTab />}
+      {tab === "briefing" && manager && <OwnerBriefingTab />}
       {tab === "team" && <TeamTab manager={manager} isOwner={role === "owner"} />}
       {tab === "assignment" && manager && (hasAssign ? <AssignmentRules /> : <UpgradeGate feature="assignment_rules" inline />)}
       {tab === "quick" && <QuickReplies />}

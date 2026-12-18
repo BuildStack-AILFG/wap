@@ -19,6 +19,7 @@ import {
   FileText,
   Handshake,
   TrendingUp,
+  LineChart,
   ShoppingBag,
   Store,
   Package,
@@ -97,6 +98,7 @@ export const NAV_GROUPS: NavGroup[] = [
         items: [
           { id: "pipeline", label: "Pipeline", href: "/dashboard/pipeline", icon: Handshake },
           { id: "sales-reports", label: "Sales Reports", href: "/dashboard/sales-reports", icon: TrendingUp },
+          { id: "roi", label: "ROI", href: "/dashboard/roi", icon: LineChart },
         ],
       },
     ],

@@ -725,3 +725,73 @@ export const commerce = {
   updateOrder: (id: string, body: { status?: OrderStatus; payment_status?: PaymentStatus; payment_method?: string; note?: string }) =>
     request<Order>(`/commerce/orders/${id}`, { method: "PATCH", body }),
 };
+
+// ---- Phase 1 (Pro/Premium): ROI report and owner daily briefing ------------------------------------------------------------
+
+export type RoiReport = {
+  from: string;
+  to: string;
+  timezone: string;
+  funnel: { stage: string; count: number }[];
+  conversations: number;
+  leads: number;
+  hot_leads: number;
+  revenue: {
+    collected: number;
+    by_source: { source: string; label: string; count: number; amount: number }[];
+    links_created: number;
+    links_paid: number;
+    deals_won: number;
+    deals_won_value: number;
+  };
+  ai_impact: {
+    ai_replies: number;
+    team_replies: number;
+    conversations_handed_to_team: number;
+    handoff_rate: number | null;
+    minutes_per_reply: number;
+    hours_saved_estimate: number;
+  };
+  broadcasts: { sent: number; delivered: number; read: number };
+  broadcast_results: {
+    id: string;
+    name: string;
+    status: string;
+    created_at: string;
+    recipients: number;
+    sent: number;
+    delivered: number;
+    read: number;
+    replied: number;
+    failed: number;
+    links_paid: number;
+    paid_amount: number;
+  }[];
+  estimates: string[];
+};
+
+export type BriefingSettings = {
+  enabled: boolean;
+  send_hour: number;
+  owner_phone: string | null;
+  owner_name: string | null;
+  opted_in: boolean;
+  opted_in_at: string | null;
+  opted_out_at: string | null;
+  timezone: string;
+  last: { date: string | null; status: string | null; reason: string | null; attempts: number; sent_at: string | null; attempted_at: string | null };
+  platform_ready: boolean;
+  platform_problem: string | null;
+};
+
+export const roi = {
+  report: (p: { from?: string; to?: string }) => request<RoiReport>(`/analytics/roi${qs(p)}`),
+  settings: () => request<{ minutes_per_reply: number }>("/analytics/roi/settings"),
+  saveSettings: (minutes_per_reply: number) => request<{ minutes_per_reply: number }>("/analytics/roi/settings", { method: "PUT", body: { minutes_per_reply } }),
+};
+
+export const briefing = {
+  settings: () => request<BriefingSettings>("/briefing/settings"),
+  save: (b: { enabled: boolean; send_hour: number; owner_phone: string | null; owner_name: string | null; owner_opt_in: boolean }) =>
+    request<BriefingSettings>("/briefing/settings", { method: "PUT", body: b }),
+};

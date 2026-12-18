@@ -126,7 +126,10 @@ async def test_hot_leads_and_deals(wsa, meta):
     assert stats["hot_leads"] == 1 and stats["open_deals"] == 1
 
 
-async def test_daily_summary_only_inside_the_window(wsa, meta):
+async def test_daily_summary_only_inside_the_window(wsa, meta, monkeypatch):
+    # Freeze the team hub's clock at 12:00 in Asia/Kolkata (06:30 UTC) so the hour check never depends on when the suite runs.
+    noon_ist = datetime.now(timezone.utc).replace(hour=6, minute=30, second=0, microsecond=0)
+    monkeypatch.setattr(team_hub, "utcnow", lambda: noon_ist)
     await _register_rep(wsa)
     await wsa.put("/team-hub/settings", json={"daily_summary": True, "summary_hour": 0})
     await wsa.inbound("hi", from_=REP)  # opens the 24h window

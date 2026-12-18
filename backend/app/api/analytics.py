@@ -16,7 +16,7 @@ from app.models.template import WhatsAppTemplate
 from app.models.tenant import Tenant, User
 from app.models.whatsapp_account import WhatsAppAccount
 from app.services.entitlements import require_feature
-from app.services import quotas
+from app.services import briefing, entitlements, quotas
 from app.services.ai import agent as ai_agent
 
 router = APIRouter(tags=["analytics"])
@@ -117,5 +117,8 @@ async def notifications(ctx: Ctx = Depends(get_ctx), db: AsyncSession = Depends(
         limit = (await quotas.quotas_for(db, t)).get("ai_replies_included_per_month")
         if limit and limit > 0 and used >= 0.8 * limit and ai_agent.get_config(tenant)["enabled"] and not ai_agent.get_config(tenant)["has_own_key"]:
             items.append({"id": "ai-quota", "type": "warning", "title": "AI replies almost used up", "detail": f"{used} of {limit} included replies used this month.", "href": "/dashboard/ai-agent", "at": now.isoformat()})
+    if tenant and await entitlements.has_feature(db, tenant, "owner_briefing"):
+        if (briefing_notice := briefing.notice(tenant, now.date())):
+            items.append(briefing_notice)
     items.sort(key=lambda i: i["at"], reverse=True)
     return {"unread_messages": int(unread[0]), "unread_conversations": unread[1], "items": items[:20]}

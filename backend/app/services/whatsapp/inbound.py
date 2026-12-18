@@ -127,7 +127,12 @@ async def ingest(db: AsyncSession, payload: dict, *, account: WhatsAppAccount | 
         for change in entry.get("changes", []):
             field_name, value = change.get("field"), change.get("value") or {}
             try:
-                if field_name == "messages":
+                if field_name == "messages" and await _is_platform_number(value):
+                    # TalkForGrow's own number: only an owner's STOP means anything here. Never stored, never routed to a workspace.
+                    from app.services import briefing
+                    await briefing.handle_platform_messages(db, value)
+                    result.other += 1
+                elif field_name == "messages":
                     await _handle_messages_change(db, value, account, result)
                 elif field_name == "message_template_status_update":
                     await _handle_template_status(db, value, waba_id, account, result)
@@ -148,6 +153,12 @@ async def ingest(db: AsyncSession, payload: dict, *, account: WhatsAppAccount | 
                 await db.rollback()
     await db.commit()
     return result
+
+
+async def _is_platform_number(value: dict) -> bool:
+    from app.services import briefing
+    platform_id = briefing.platform_number_id()
+    return bool(platform_id) and str((value.get("metadata") or {}).get("phone_number_id", "")) == platform_id
 
 
 async def _account_for_phone(db: AsyncSession, phone_number_id: str) -> WhatsAppAccount | None:

@@ -95,6 +95,14 @@ class Settings(BaseSettings):
     scheduler_interval_seconds: int = 15
     broadcast_send_delay_ms: int = 60
 
+    # Owner daily briefing (Pro/Premium). Sent from the PLATFORM's own WhatsApp number, never a workspace's. Unused until set.
+    platform_wa_phone_number_id: str = ""
+    platform_wa_access_token: str = ""
+    platform_briefing_template_name: str = "daily_business_summary"
+    platform_briefing_template_language: str = "en"
+    # Turn on only after Meta has approved the template. Until then no briefing is sent and owners see a notice.
+    platform_briefing_template_approved: bool = False
+
     # Comma-separated in the environment: CORS_ORIGINS=https://app.example.com,https://www.example.com
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000", "http://localhost:3001"]
     # Optional regex for dynamic origins, e.g. Vercel preview deploys: https://.*\.vercel\.app

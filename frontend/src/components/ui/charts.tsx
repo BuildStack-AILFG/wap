@@ -39,11 +39,11 @@ export function BarChart({ data, series, height = 180 }: { data: ({ date: string
 }
 
 /** Horizontal funnel: each row is a bar relative to the first row. */
-export function Funnel({ steps }: { steps: { label: string; value: number; color?: string }[] }) {
+export function Funnel({ steps }: { steps: { label: string; value: number; color?: string; title?: string }[] }) {
   const top = Math.max(1, steps[0]?.value ?? 1);
   return (
     <div className="space-y-3">{steps.map((s) => (
-      <div key={s.label}><div className="mb-1 flex justify-between text-[12.5px]"><span className="text-white/70">{s.label}</span><span className="text-white/50"><b className="text-white">{s.value.toLocaleString()}</b> · {Math.round((s.value / top) * 100)}%</span></div>
+      <div key={s.label}><div className="mb-1 flex justify-between text-[12.5px]"><span className="text-white/70" title={s.title} tabIndex={s.title ? 0 : undefined}>{s.label}{s.title && <span className="ml-1 text-white/35" aria-hidden>ⓘ</span>}</span><span className="text-white/50"><b className="text-white">{s.value.toLocaleString()}</b> · {Math.round((s.value / top) * 100)}%</span></div>
         <div className="h-2.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full transition-all" style={{ width: `${(s.value / top) * 100}%`, background: s.color ?? "var(--brand)" }} /></div></div>))}
     </div>
   );
