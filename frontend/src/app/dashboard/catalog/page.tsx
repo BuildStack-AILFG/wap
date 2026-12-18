@@ -67,11 +67,11 @@ export default function CatalogPage() {
     <Page>
       <input ref={fileRef} type="file" accept=".csv" hidden onChange={onFile} />
       <PageHeader icon={<Package size={20} />} title="Catalog" subtitle="View & manage catalog products"
-        actions={!empty && list ? <div className="flex gap-2">
+        actions={!empty && list ? <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <Button variant="ghost" loading={uploading} onClick={() => fileRef.current?.click()}><Upload size={15} /> Upload CSV</Button>
           <Button variant="ghost" loading={pulling} onClick={pull}><Download size={15} /> Import from Meta</Button>
           <Button variant="ghost" loading={syncing} onClick={sync}><RefreshCw size={15} /> Sync to Meta</Button>
-          <Button onClick={() => setEditing("new")}><Plus size={15} /> Add product</Button>
+          <Button className="order-first col-span-2 sm:order-none sm:col-span-1" onClick={() => setEditing("new")}><Plus size={15} /> Add product</Button>
         </div> : undefined} />
       {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
 
@@ -88,27 +88,27 @@ export default function CatalogPage() {
       ) : (
         <>
           <div className="mb-4 flex flex-wrap gap-2">
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative w-full flex-1 sm:min-w-[200px] sm:w-auto">
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, SKU or category" className="!pl-9" />
             </div>
-            <Select value={avail} onChange={(e) => setAvail(e.target.value)} className="!w-44">
+            <Select value={avail} onChange={(e) => setAvail(e.target.value)} className="!w-full sm:!w-44">
               <option value="">All availability</option><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option>
             </Select>
           </div>
           {list.length === 0 ? (
             <Card className="py-16 text-center text-[13.5px] text-white/45">No products match your filters.</Card>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
               {list.map((p) => (
-                <Card key={p.id} className="overflow-hidden">
-                  <div className="flex h-36 items-center justify-center bg-white/[0.03]">
+                <Card key={p.id} className="flex overflow-hidden sm:block">
+                  <div className="flex w-28 shrink-0 items-center justify-center bg-white/[0.03] sm:h-36 sm:w-auto">
                     {p.image_url ? <img src={p.image_url} alt={p.name} className="h-full w-full object-cover" /> : <Package size={28} className="text-white/20" />}
                   </div>
-                  <div className="p-4">
+                  <div className="min-w-0 flex-1 p-3 sm:p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-[14.5px] font-semibold text-white">{p.name}</h3>
-                      <Badge tone={p.availability === "in_stock" ? "green" : "red"}>{p.availability === "in_stock" ? "In stock" : "Out"}</Badge>
+                      <h3 className="min-w-0 break-words text-[14.5px] font-semibold text-white">{p.name}</h3>
+                      <Badge className="shrink-0" tone={p.availability === "in_stock" ? "green" : "red"}>{p.availability === "in_stock" ? "In stock" : "Out"}</Badge>
                     </div>
                     <div className="mt-1 text-[15px] font-semibold text-white">{money(p.price, p.currency)}</div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-white/40">
