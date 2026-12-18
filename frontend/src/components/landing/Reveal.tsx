@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Reports true once the element has scrolled into view. Runs once, then disconnects. */
+/** Reports whether the element is currently in view. Updates on every scroll in and out, so the animation plays again each time it comes back. */
 function useInView<T extends Element>(threshold = 0.15) {
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
@@ -11,12 +11,7 @@ function useInView<T extends Element>(threshold = 0.15) {
     const el = ref.current;
     if (!el) return;
     const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          io.disconnect();
-        }
-      },
+      ([entry]) => setInView(entry.isIntersecting),
       { threshold, rootMargin: "0px 0px -8% 0px" },
     );
     io.observe(el);
