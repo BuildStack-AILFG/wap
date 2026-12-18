@@ -1,3 +1,6 @@
+import { MetaIcon } from "@/components/icons/IntegrationBrandIcons";
+import { WhatsAppIcon } from "@/components/icons/BrandIcons";
+
 const TRUSTED_COMPANIES = ["Scaledesk technology", "Homies4u", "Pistons Garage", "PMKR", "CXO", "Moodli"];
 
 export default function TrustedCompanies() {
@@ -14,6 +17,10 @@ export default function TrustedCompanies() {
               {name}
             </span>
           ))}
+        </div>
+        <div className="mt-8 grid overflow-hidden rounded-xl border border-white/10 text-center sm:grid-cols-2">
+          <div className="flex items-center justify-center gap-2.5 px-6 py-4 text-[15px] font-semibold" style={{ backgroundColor: "#FFFFFF", color: "#0B1F1A" }}><span style={{ color: "#0867E0" }} className="flex"><MetaIcon className="h-5 w-5" /></span>Meta Tech Provider</div>
+          <div className="flex items-center justify-center gap-2.5 px-6 py-4 text-[15px] font-semibold" style={{ backgroundColor: "#00926B", color: "#FFFFFF" }}><span style={{ color: "#FFFFFF" }} className="flex"><WhatsAppIcon className="h-5 w-5" /></span>Powered by Official WhatsApp Business API</div>
         </div>
       </div>
     </section>

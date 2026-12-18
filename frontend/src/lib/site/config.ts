@@ -10,7 +10,7 @@ export const SITE = {
   description:
     "Run sales, support and marketing on WhatsApp: a shared team inbox, no-code chat flows, broadcasts, an AI agent trained on your knowledge base, a sales pipeline and payment links — on the official WhatsApp Business Platform.",
   supportEmail: env(process.env.NEXT_PUBLIC_SUPPORT_EMAIL, "support@leadforgrow.com"),
-  whatsappNumber: "918810873052",
+  whatsappNumber: "919335390409",
   /** Registered office. Shown on the contact, legal and invoice pages when set. */
   address: env(process.env.NEXT_PUBLIC_COMPANY_ADDRESS, ""),
   gstin: env(process.env.NEXT_PUBLIC_COMPANY_GSTIN, ""),

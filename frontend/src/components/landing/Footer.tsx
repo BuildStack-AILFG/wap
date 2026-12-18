@@ -91,7 +91,7 @@ function XIcon({ className }: { className?: string }) {
 }
 
 const FOOTER_SOCIAL = [
-  { id: "whatsapp", label: "WhatsApp", href: "https://wa.me/918810873052", Icon: WhatsAppIcon, color: "#25D366" },
+  { id: "whatsapp", label: "WhatsApp", href: "https://wa.me/919335390409", Icon: WhatsAppIcon, color: "#25D366" },
   { id: "youtube", label: "YouTube", href: "https://www.youtube.com/@ScaleDeskTechnologies", Icon: Youtube, color: "#FF0000" },
   { id: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/showcase/leadforgrow", Icon: Linkedin, color: "#0A66C2" },
   { id: "x", label: "X", href: "https://x.com/leadforgrow", Icon: XIcon, color: "#000000" },

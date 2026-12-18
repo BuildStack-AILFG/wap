@@ -19,48 +19,42 @@ const CAPABILITIES = [
     title: "Turn Conversations into Sales with AI",
     description: "Deploy an AI agent that answers queries, qualifies leads, and recommends products like a human would.",
     href: "#ai-suite",
-    tagColor: "var(--brand-bright)",
-    image: "/images/site/3d/growth-graph.webp",
+    image: "/images/site/capabilities/ai-agent.jpg",
   },
   {
     tag: "Automation",
     title: "Launch WhatsApp Chatbots in Minutes",
     description: "Automate up to 80% of queries with an easy, drag-and-drop, no-code chatbot builder.",
     href: "#features",
-    tagColor: "var(--brand-bright)",
-    image: "/images/site/3d/smiling-robot.webp",
+    image: "/images/site/capabilities/automation.jpg",
   },
   {
     tag: "Marketing",
     title: "Broadcast Messages to Thousands in One Click",
     description: "Scale your business communication effortlessly and reach every contact in a single send.",
     href: "#features",
-    tagColor: "var(--brand-bright)",
-    image: "/images/site/3d/paper-plane.webp",
+    image: "/images/site/capabilities/marketing.jpg",
   },
   {
     tag: "Support",
     title: "Streamline Queries, Boost Efficiency",
     description: "Manage every WhatsApp query with a shared inbox — assignment, notes, and zero missed messages.",
     href: "#features",
-    tagColor: "var(--brand-bright)",
-    image: "/images/site/3d/chat-bubbles.webp",
+    image: "/images/site/capabilities/support.jpg",
   },
   {
     tag: "Commerce",
     title: "Bills, Payments & Catalogs in One Chat",
     description: "Share catalogs, collect payments, and confirm orders — all without leaving the conversation.",
     href: "#features",
-    tagColor: "var(--brand-bright)",
-    image: "/images/site/3d/credit-card.webp",
+    image: "/images/site/capabilities/commerce.jpg",
   },
   {
     tag: "Analytics",
     title: "Campaign & Team Analytics",
     description: "Track team performance, measure impact, and optimize campaigns with real-time insights.",
     href: "#features",
-    tagColor: "var(--brand-bright)",
-    image: "/images/site/3d/dashboard-growth.webp",
+    image: "/images/site/capabilities/analytics.jpg",
   },
 ];
 
@@ -86,34 +80,28 @@ export default function CapabilitiesGridSection() {
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {CAPABILITIES.map(({ tag, title, description, href, tagColor, image }) => (
+          {CAPABILITIES.map(({ tag, title, description, href, image }) => (
             <Link
               key={title}
               href={href}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/40 hover:bg-white/[0.06]"
+              className="group relative flex min-h-[400px] flex-col justify-end overflow-hidden rounded-2xl border border-white/10 bg-black transition-shadow duration-500 hover:shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
             >
-              <div className="p-6 pb-0">
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: tagColor }}>
-                  {tag}
-                </p>
-                <h3 className="mt-2 text-[16px] font-bold leading-snug text-white">{title}</h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-white/70">{description}</p>
-                <span
-                  className="mt-3 inline-flex w-fit items-center gap-1.5 text-[13px] font-semibold underline underline-offset-2"
-                  style={{ color: tagColor }}
-                >
+              <img
+                src={image}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                loading="lazy"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/5" aria-hidden="true" />
+              <div className="relative p-6 transition-transform duration-500 ease-out group-hover:-translate-y-1">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-soft">{tag}</p>
+                <h3 className="mt-2 text-[17px] font-bold leading-snug text-white">{title}</h3>
+                <p className="mt-2 text-[13.5px] leading-relaxed text-white/75">{description}</p>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-white underline underline-offset-4">
                   Learn More
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                 </span>
-              </div>
-              <div className="mt-4 flex h-40 w-full items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_60%,rgba(0,196,143,0.16),transparent_62%)] px-8 pb-6 pt-2">
-                <img
-                  src={image}
-                  alt=""
-                  aria-hidden="true"
-                  className="max-h-full max-w-full object-contain drop-shadow-[0_14px_22px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:-translate-y-1"
-                  loading="lazy"
-                />
               </div>
             </Link>
           ))}
