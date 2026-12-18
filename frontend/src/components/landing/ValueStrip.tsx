@@ -1,5 +1,6 @@
 import { BadgeIndianRupee, CreditCard, LayoutGrid, Receipt, Rocket, ShieldCheck } from "lucide-react";
 import { MARKETING } from "@/lib/marketing/designTokens";
+import { SplitWords } from "@/components/landing/Reveal";
 
 /** Plain statements of how we sell: every one is true of our pricing and onboarding today. */
 export default function ValueStrip({ startPrice, trialDays }: { startPrice: number; trialDays: number }) {
@@ -16,7 +17,7 @@ export default function ValueStrip({ startPrice, trialDays }: { startPrice: numb
       <div className={MARKETING.container}>
         <div className="mx-auto max-w-2xl text-center">
           <p className={MARKETING.overline}>Simple to buy, simple to start</p>
-          <h2 className={`${MARKETING.h2} mt-3`}>Everything included. Nothing to set up for weeks.</h2>
+          <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="Everything included. Nothing to set up for weeks." /></h2>
         </div>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map(({ icon: Icon, title, body }) => (

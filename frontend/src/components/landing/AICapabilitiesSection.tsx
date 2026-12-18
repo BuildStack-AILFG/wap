@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, ArrowRight } from "lucide-react";
 import { MARKETING } from "@/lib/marketing/designTokens";
+import { SplitWords } from "@/components/landing/Reveal";
 
 const AI_POINTS = [
   { label: "Write, Launch, and Optimize with AI Copilot", image: "/images/site/3d/ai-vr.webp" },
@@ -27,7 +28,7 @@ export default function AICapabilitiesSection({
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="order-2 lg:order-1">
             <p className={MARKETING.overline}>AI Suite</p>
-            <h2 className={`${MARKETING.h2} mt-3`}>Elevate Your WhatsApp CX with an AI-Powered Platform</h2>
+            <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="Elevate Your WhatsApp CX with an AI-Powered Platform" /></h2>
 
             <ul className="mt-6 space-y-4">
               {AI_POINTS.map((point, i) => (

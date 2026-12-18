@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MARKETING } from "@/lib/marketing/designTokens";
+import { Reveal, SplitWords } from "@/components/landing/Reveal";
 
 const INDUSTRIES: { title: string; description: string; image: string }[] = [
   { title: "Banking & Finance", description: "Automate secure updates and support with WhatsApp Business.", image: "/images/site/industries/photos/banking-finance.jpg" },
@@ -26,13 +27,13 @@ export default function IndustriesGridSection() {
       <div className={MARKETING.container}>
         <div className="mx-auto max-w-2xl text-center">
           <p className={MARKETING.overline}>Industries</p>
-          <h2 className={`${MARKETING.h2} mt-3`}>Built for Any Industry</h2>
+          <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="Built for Any Industry" /></h2>
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {INDUSTRIES.map(({ title, description, image }) => (
+          {INDUSTRIES.map(({ title, description, image }, i) => (
+            <Reveal key={title} delay={(i % 3) * 110} className="h-full">
             <Link
-              key={title}
               href="#contact"
               className="group relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-2xl border border-white/10 bg-black transition-shadow duration-500 hover:shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
             >
@@ -52,6 +53,7 @@ export default function IndustriesGridSection() {
                 </span>
               </div>
             </Link>
+            </Reveal>
           ))}
         </div>
       </div>

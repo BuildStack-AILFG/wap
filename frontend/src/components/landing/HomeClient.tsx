@@ -24,6 +24,7 @@ import ScrollToTopButton from "@/components/landing/ScrollToTopButton";
 import BookDemoButton from "@/components/landing/BookDemoButton";
 import BookDemoModal from "@/components/landing/BookDemoModal";
 import Footer from "@/components/landing/Footer";
+import { Reveal } from "@/components/landing/Reveal";
 
 export default function HomeClient({ pricing, startPrice = 799, trialDays = 14 }: { pricing?: React.ReactNode; startPrice?: number; trialDays?: number }) {
   const router = useRouter();
@@ -40,21 +41,21 @@ export default function HomeClient({ pricing, startPrice = 799, trialDays = 14 }
       <div id="top" className="min-h-screen overflow-x-hidden bg-black text-white">
         <LandingNavbar />
         <PremiumHero onGetStarted={handleGetStarted} onBookDemo={handleBookDemo} />
-        <TrustedCompanies />
+        <Reveal><TrustedCompanies /></Reveal>
         <ProductHubsSection />
-        <AutomationInActionSection />
-        <SalesEngineSection />
+        <Reveal><AutomationInActionSection /></Reveal>
+        <Reveal><SalesEngineSection /></Reveal>
         <CapabilitiesGridSection />
-        <AICapabilitiesSection onGetStarted={handleGetStarted} onBookDemo={handleBookDemo} />
-        <StatsSection />
-        <RevenueCalculator startPrice={startPrice} />
-        <IntegrationsTeaser />
+        <Reveal><AICapabilitiesSection onGetStarted={handleGetStarted} onBookDemo={handleBookDemo} /></Reveal>
+        <Reveal><StatsSection /></Reveal>
+        <Reveal><RevenueCalculator startPrice={startPrice} /></Reveal>
+        <Reveal><IntegrationsTeaser /></Reveal>
         <IndustriesGridSection />
-        <SuccessStoriesSection />
-        <ValueStrip startPrice={startPrice} trialDays={trialDays} />
-        {pricing}
-        <FAQSection onBookDemo={handleBookDemo} />
-        <LandingCTA onGetStarted={handleGetStarted} onBookDemo={handleBookDemo} />
+        <Reveal><SuccessStoriesSection /></Reveal>
+        <Reveal><ValueStrip startPrice={startPrice} trialDays={trialDays} /></Reveal>
+        <Reveal>{pricing}</Reveal>
+        <Reveal><FAQSection onBookDemo={handleBookDemo} /></Reveal>
+        <Reveal><LandingCTA onGetStarted={handleGetStarted} onBookDemo={handleBookDemo} /></Reveal>
         <Footer />
         <ScrollToTopButton />
         <BookDemoButton aboveChat />

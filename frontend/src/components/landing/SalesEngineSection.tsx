@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, BellRing, Bot, Flame, Inbox, Store } from "lucide-react";
 import { MARKETING } from "@/lib/marketing/designTokens";
+import { SplitWords } from "@/components/landing/Reveal";
 
 /** The lead-to-sale loop, built only from features that ship today; each step links to its feature page. */
 const STEPS = [
@@ -17,7 +18,7 @@ export default function SalesEngineSection() {
       <div className={MARKETING.container}>
         <div className="mx-auto max-w-2xl text-center">
           <p className={MARKETING.overline}>Built to close, not just to chat</p>
-          <h2 className={`${MARKETING.h2} mt-3`}>From first enquiry to closed deal, on autopilot</h2>
+          <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="From first enquiry to closed deal, on autopilot" /></h2>
           <p className={`${MARKETING.body} mt-4`}>
             Most leads don&apos;t say no, they just go quiet. TalkForGrow answers them first, finds the ready buyers and keeps following up
             until they reply, so your team spends its time closing.

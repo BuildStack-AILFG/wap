@@ -1,4 +1,5 @@
 import { MARKETING } from "@/lib/marketing/designTokens";
+import { SplitWords } from "@/components/landing/Reveal";
 
 const STATS = [
   { value: "89%", label: "Higher Average CSAT" },
@@ -20,7 +21,7 @@ export default function StatsSection() {
             loading="lazy"
           />
           <p className={MARKETING.overline}>What Sets Us Apart?</p>
-          <h2 className={`${MARKETING.h2} mt-3`}>Businesses Using WhatsApp Automation Like This See Measurable Impact</h2>
+          <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="Businesses Using WhatsApp Automation Like This See Measurable Impact" /></h2>
         </div>
 
         <div className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-4">

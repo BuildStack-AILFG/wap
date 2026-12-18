@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MARKETING } from "@/lib/marketing/designTokens";
+import { Reveal, SplitWords } from "@/components/landing/Reveal";
 
 const HUBS = [
   {
@@ -35,16 +36,16 @@ export default function ProductHubsSection() {
       <div className={MARKETING.container}>
         <div className="mx-auto max-w-2xl text-center">
           <p className={MARKETING.overline}>Everything You Need</p>
-          <h2 className={`${MARKETING.h2} mt-3`}>Everything You Need to Win on WhatsApp</h2>
+          <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="Everything You Need to Win on WhatsApp" /></h2>
           <p className={`${MARKETING.body} mt-4`}>
             TalkForGrow is a full automation engine built only for WhatsApp Business — no bloated CRM, no unrelated channels.
           </p>
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {HUBS.map((hub) => (
+          {HUBS.map((hub, i) => (
+            <Reveal key={hub.tag} delay={i * 120} className="h-full">
             <div
-              key={hub.tag}
               className="group relative flex min-h-[400px] flex-col justify-end overflow-hidden rounded-2xl border border-white/10 bg-black transition-shadow duration-500 hover:shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
             >
               <img
@@ -67,6 +68,7 @@ export default function ProductHubsSection() {
                 </Link>
               </div>
             </div>
+            </Reveal>
           ))}
         </div>
       </div>

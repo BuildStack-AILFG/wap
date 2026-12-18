@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Quote } from "lucide-react";
 import { MARKETING } from "@/lib/marketing/designTokens";
+import { SplitWords } from "@/components/landing/Reveal";
 
 /**
  * Generic, unattributed industry personas illustrating common use cases —
@@ -35,7 +36,7 @@ export default function SuccessStoriesSection() {
       <div className={MARKETING.container}>
         <div className="mx-auto max-w-2xl text-center">
           <p className={MARKETING.overline}>Success Stories</p>
-          <h2 className={`${MARKETING.h2} mt-3`}>Built for Businesses Like Yours</h2>
+          <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="Built for Businesses Like Yours" /></h2>
           <p className={`${MARKETING.body} mt-4`}>A look at how teams across industries use WhatsApp automation every day.</p>
         </div>
 

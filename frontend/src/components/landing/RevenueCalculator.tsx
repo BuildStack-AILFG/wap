@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MARKETING } from "@/lib/marketing/designTokens";
+import { SplitWords } from "@/components/landing/Reveal";
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -35,7 +36,7 @@ export default function RevenueCalculator({ startPrice }: { startPrice: number }
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
             <p className={MARKETING.overline}>What slow replies cost you</p>
-            <h2 className={`${MARKETING.h2} mt-3`}>How much revenue is waiting in your unanswered chats?</h2>
+            <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="How much revenue is waiting in your unanswered chats?" /></h2>
             <p className={`${MARKETING.body} mt-4`}>
               Move the sliders to match your business. The estimate uses only your numbers: leads that got no reply or a late one, times
               how often you close a lead you answer well, times your average sale.

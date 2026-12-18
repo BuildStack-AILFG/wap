@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MARKETING } from "@/lib/marketing/designTokens";
+import { Reveal, SplitWords } from "@/components/landing/Reveal";
 
 const SUB_NAV = [
   { label: "Features", href: "#features" },
@@ -76,13 +77,13 @@ export default function CapabilitiesGridSection() {
 
         <div className="mx-auto mt-10 max-w-2xl text-center">
           <p className={MARKETING.overline}>Power-Packed Suite</p>
-          <h2 className={`${MARKETING.h2} mt-3`}>Powerful Capabilities That Maximize Your Reach</h2>
+          <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="Powerful Capabilities That Maximize Your Reach" /></h2>
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {CAPABILITIES.map(({ tag, title, description, href, image }) => (
+          {CAPABILITIES.map(({ tag, title, description, href, image }, i) => (
+            <Reveal key={title} delay={(i % 3) * 110} className="h-full">
             <Link
-              key={title}
               href={href}
               className="group relative flex min-h-[400px] flex-col justify-end overflow-hidden rounded-2xl border border-white/10 bg-black transition-shadow duration-500 hover:shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
             >
@@ -104,6 +105,7 @@ export default function CapabilitiesGridSection() {
                 </span>
               </div>
             </Link>
+            </Reveal>
           ))}
         </div>
       </div>
