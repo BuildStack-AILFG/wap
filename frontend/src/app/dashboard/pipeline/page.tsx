@@ -15,7 +15,7 @@ function initials(name: string | null): string {
   return (name ?? "?").split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 }
 
-function DealCard({ deal, dragging, onOpen, onDragStart, onDragEnd }: { deal: Deal; dragging: boolean; onOpen: () => void; onDragStart: (e: React.DragEvent) => void; onDragEnd: () => void }) {
+function DealCard({ deal, dragging, stages, onMoveTo, onOpen, onDragStart, onDragEnd }: { deal: Deal; dragging: boolean; stages: { id: string; name: string }[]; onMoveTo: (stageId: string) => void; onOpen: () => void; onDragStart: (e: React.DragEvent) => void; onDragEnd: () => void }) {
   const overdue = deal.status === "open" && deal.expected_close && new Date(deal.expected_close + "T23:59:59") < new Date();
   return (
     <div role="button" tabIndex={0} draggable onClick={onOpen} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())} onDragStart={onDragStart} onDragEnd={onDragEnd} data-deal={deal.id}
@@ -29,6 +29,11 @@ function DealCard({ deal, dragging, onOpen, onDragStart, onDragEnd }: { deal: De
           {deal.owner_name && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand/20 text-[9.5px] font-semibold text-brand" title={deal.owner_name}>{initials(deal.owner_name)}</span>}
         </div>
       </div>
+      {/* Touch screens can't drag cards between columns, so phones and tablets get a stage picker instead. */}
+      <select aria-label={`Move ${deal.title} to another stage`} value={deal.stage_id} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => onMoveTo(e.target.value)}
+        className="mt-2.5 w-full rounded-lg border border-white/10 bg-white/[0.04] px-2 py-2 text-[12.5px] text-white/80 lg:hidden">
+        {stages.map((st) => <option key={st.id} value={st.id}>Move to: {st.name}</option>)}
+      </select>
     </div>
   );
 }
@@ -97,6 +102,13 @@ function BoardView() {
     void commitMove(deal, stage.id, position);
   };
 
+  const moveToStage = (deal: Deal, stageId: string) => {
+    const stage = board?.stages.find((s) => s.id === stageId);
+    if (!stage || stage.id === deal.stage_id) return;
+    if (stage.kind === "lost") { setReason(""); setLostFor({ deal, stageId: stage.id, position: 0 }); return; }
+    void commitMove(deal, stage.id, 0);
+  };
+
   const slotFor = (e: React.DragEvent, stage: Column): number => {
     const cards = Array.from((e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>("[data-deal]"));
     for (let i = 0; i < cards.length; i++) {
@@ -121,7 +133,7 @@ function BoardView() {
         </>} />
       {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {[
           { label: "Open deals", value: totals.count.toLocaleString() },
           { label: "Pipeline value", value: fmtMoney(totals.value, "INR", { compact: true }) },
@@ -136,10 +148,10 @@ function BoardView() {
         <Card className="p-2"><EmptyState icon={<UserRound size={22} />} title="Your pipeline is empty" body="Add your first deal, or let new WhatsApp contacts become deals automatically — turn that on under Stages."
           action={<div className="flex gap-2"><Button onClick={() => setOpen({ id: null })}><Plus size={14} /> Add a deal</Button><Button variant="ghost" onClick={() => setStagesOpen(true)}>Set up stages</Button></div>} /></Card>
       ) : (
-        <div className="-mx-6 overflow-x-auto px-6 pb-4">
+        <div className="-mx-4 snap-x snap-mandatory overflow-x-auto px-4 pb-4 sm:-mx-6 sm:snap-none sm:px-6">
           <div className="flex min-w-max gap-3">
             {board.stages.map((s) => (
-              <section key={s.id} aria-label={s.name} className={cx("flex w-[286px] shrink-0 flex-col rounded-2xl border bg-white/[0.02] transition", over?.stage === s.id ? "border-brand/60 bg-brand/[0.04]" : "border-white/10")}
+              <section key={s.id} aria-label={s.name} className={cx("flex w-[min(286px,82vw)] shrink-0 snap-start flex-col rounded-2xl border bg-white/[0.02] transition", over?.stage === s.id ? "border-brand/60 bg-brand/[0.04]" : "border-white/10")}
                 onDragOver={(e) => { if (!drag) return; e.preventDefault(); setOver({ stage: s.id, index: slotFor(e, s) }); }}
                 onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null); }}
                 onDrop={(e) => { e.preventDefault(); drop(s, slotFor(e, s)); }}>
@@ -152,7 +164,7 @@ function BoardView() {
                   {s.deals.map((d, i) => (
                     <div key={d.id}>
                       {over?.stage === s.id && over.index === i && drag && drag !== d.id && <div className="mb-2 h-1 rounded-full bg-brand" />}
-                      <DealCard deal={d} dragging={drag === d.id} onOpen={() => setOpen({ id: d.id })} onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", d.id); setDrag(d.id); }} onDragEnd={() => { setDrag(null); setOver(null); }} />
+                      <DealCard deal={d} dragging={drag === d.id} stages={board?.stages ?? []} onMoveTo={(id) => moveToStage(d, id)} onOpen={() => setOpen({ id: d.id })} onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", d.id); setDrag(d.id); }} onDragEnd={() => { setDrag(null); setOver(null); }} />
                     </div>
                   ))}
                   {over?.stage === s.id && over.index >= s.deals.length && drag && <div className="h-1 rounded-full bg-brand" />}

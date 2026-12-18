@@ -50,16 +50,16 @@ export default function IntegrationsPage() {
 
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         {INTEGRATIONS.filter((i) => i.id === "whatsapp" || i.id === "meta").map((i) => (
-          <Card key={i.id} className="flex items-center gap-4 p-5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.06]"><i.icon size={26} style={{ color: i.iconColor }} /></div>
-            <div className="min-w-0 flex-1"><div className="flex items-center gap-2 text-[15px] font-semibold text-white">{i.name}{waConnected !== null && <Badge tone={waConnected ? "green" : "yellow"}>{waConnected ? "connected" : "not connected"}</Badge>}</div>
+          <Card key={i.id} className="flex flex-wrap items-center gap-4 p-4 sm:flex-nowrap sm:p-5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]"><i.icon size={26} style={{ color: i.iconColor }} /></div>
+            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-white">{i.name}{waConnected !== null && <Badge tone={waConnected ? "green" : "yellow"}>{waConnected ? "connected" : "not connected"}</Badge>}</div>
               <p className="mt-0.5 text-[12.5px] text-white/50">{i.id === "meta" ? "Click-to-WhatsApp ad leads are captured automatically — the ad and headline appear on the contact." : i.description}</p></div>
-            <Link href="/dashboard/whatsapp"><Button variant="ghost" size="sm">{waConnected ? "Manage" : "Connect"} <ChevronRight size={14} /></Button></Link>
+            <Link href="/dashboard/whatsapp" className="w-full sm:w-auto"><Button variant="ghost" size="sm" className="w-full sm:w-auto">{waConnected ? "Manage" : "Connect"} <ChevronRight size={14} /></Button></Link>
           </Card>))}
       </div>
 
-      <div className="mb-2 flex items-center justify-between"><Tabs tabs={[{ id: "all", label: "All" }, { id: "ads", label: "Lead sources & ads" }, { id: "commerce", label: "Commerce" }, { id: "payments", label: "Payments" }, { id: "productivity", label: "Productivity" }, { id: "automation", label: "Automation" }]} value={cat} onChange={setCat} />
-        <span className="mb-5 text-[12.5px] text-white/40">{connectedCount} connected</span></div>
+      <div className="mb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between"><Tabs tabs={[{ id: "all", label: "All" }, { id: "ads", label: "Lead sources & ads" }, { id: "commerce", label: "Commerce" }, { id: "payments", label: "Payments" }, { id: "productivity", label: "Productivity" }, { id: "automation", label: "Automation" }]} value={cat} onChange={setCat} />
+        <span className="order-first mb-2 text-[12.5px] text-white/40 sm:order-none sm:mb-5">{connectedCount} connected</span></div>
 
       {!rows ? <Spinner /> : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{shown.map((i) => {

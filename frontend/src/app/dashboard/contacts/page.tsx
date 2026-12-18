@@ -86,16 +86,16 @@ export default function ContactsPage() {
         </>} />
       {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
 
-      <Card className="mb-4 flex flex-wrap items-center gap-3 p-3">
-        <div className="relative min-w-[220px] flex-1">
+      <Card className="mb-4 grid grid-cols-2 gap-2 p-3 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+        <div className="relative col-span-2 min-w-[220px] flex-1">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone or email" className="pl-9" aria-label="Search contacts" />
         </div>
-        <Select value={tag} onChange={(e) => setTag(e.target.value)} className="!w-44" aria-label="Filter by tag"><option value="">All tags</option>{tags.map((t) => <option key={t.tag} value={t.tag}>{t.tag} ({t.count})</option>)}</Select>
-        <Select value={segment} onChange={(e) => setSegment(e.target.value)} className="!w-44" aria-label="Filter by segment"><option value="">All segments</option>{segs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-        <Select value={optOut} onChange={(e) => setOptOut(e.target.value)} className="!w-40" aria-label="Filter by consent"><option value="">Any consent</option><option value="no">Subscribed</option><option value="yes">Opted out</option></Select>
-        <Select value={score} onChange={(e) => setScore(e.target.value as LeadScore | "")} className="!w-36" aria-label="Filter by lead score"><option value="">Any score</option><option value="hot">Hot</option><option value="warm">Warm</option><option value="cold">Cold</option></Select>
-        <Select value={sort} onChange={(e) => setSort(e.target.value as "created" | "hot_first")} className="!w-40" aria-label="Sort"><option value="created">Newest first</option><option value="hot_first">Hot leads first</option></Select>
+        <Select value={tag} onChange={(e) => setTag(e.target.value)} className="!w-full sm:!w-44" aria-label="Filter by tag"><option value="">All tags</option>{tags.map((t) => <option key={t.tag} value={t.tag}>{t.tag} ({t.count})</option>)}</Select>
+        <Select value={segment} onChange={(e) => setSegment(e.target.value)} className="!w-full sm:!w-44" aria-label="Filter by segment"><option value="">All segments</option>{segs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
+        <Select value={optOut} onChange={(e) => setOptOut(e.target.value)} className="!w-full sm:!w-40" aria-label="Filter by consent"><option value="">Any consent</option><option value="no">Subscribed</option><option value="yes">Opted out</option></Select>
+        <Select value={score} onChange={(e) => setScore(e.target.value as LeadScore | "")} className="!w-full sm:!w-36" aria-label="Filter by lead score"><option value="">Any score</option><option value="hot">Hot</option><option value="warm">Warm</option><option value="cold">Cold</option></Select>
+        <Select value={sort} onChange={(e) => setSort(e.target.value as "created" | "hot_first")} className="!w-full sm:!w-40" aria-label="Sort"><option value="created">Newest first</option><option value="hot_first">Hot leads first</option></Select>
       </Card>
 
       {selected.size > 0 && (
@@ -122,21 +122,21 @@ export default function ContactsPage() {
             <thead className="border-b border-white/10 text-[11.5px] uppercase tracking-wide text-white/40">
               <tr>
                 <th className="w-10 px-4 py-3"><input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all on this page" className="accent-brand" /></th>
-                <th className="px-2 py-3">Name</th><th className="px-2 py-3">Phone</th><th className="px-2 py-3">Lead</th><th className="hidden px-2 py-3 md:table-cell">Tags</th><th className="hidden px-2 py-3 lg:table-cell">Source</th>
-                <th className="hidden px-2 py-3 lg:table-cell">Last contacted</th><th className="px-2 py-3">Consent</th>
+                <th className="px-2 py-3">Name</th><th className="hidden px-2 py-3 md:table-cell">Phone</th><th className="px-2 py-3">Lead</th><th className="hidden px-2 py-3 md:table-cell">Tags</th><th className="hidden px-2 py-3 lg:table-cell">Source</th>
+                <th className="hidden px-2 py-3 lg:table-cell">Last contacted</th><th className="hidden px-2 py-3 md:table-cell">Consent</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((c) => (
                 <tr key={c.id} onClick={() => setDetail(c.id)} className="cursor-pointer border-b border-white/5 hover:bg-white/[0.04]">
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={selected.has(c.id)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })} aria-label={`Select ${c.name}`} className="accent-brand" /></td>
-                  <td className="px-2 py-3 font-medium text-white">{c.name}{c.email && <div className="text-[11.5px] font-normal text-white/40">{c.email}</div>}</td>
-                  <td className="px-2 py-3 text-white/70">+{c.phone}</td>
+                  <td className="max-w-[11rem] px-2 py-3 font-medium text-white sm:max-w-none"><div className="truncate">{c.name}</div><div className="text-[12px] font-normal text-white/55 md:hidden">+{c.phone}</div>{c.opted_out && <Badge tone="red" className="mt-1 md:hidden">Opted out</Badge>}{c.email && <div className="truncate text-[11.5px] font-normal text-white/40">{c.email}</div>}</td>
+                  <td className="hidden px-2 py-3 text-white/70 md:table-cell">+{c.phone}</td>
                   <td className="px-2 py-3"><LeadScoreBadge score={c.lead_score} reason={c.lead_score_reason} /></td>
                   <td className="hidden px-2 py-3 md:table-cell"><div className="flex flex-wrap gap-1">{c.tags.slice(0, 3).map((t) => <Badge key={t}>{t}</Badge>)}{c.tags.length > 3 && <Badge>+{c.tags.length - 3}</Badge>}</div></td>
                   <td className="hidden px-2 py-3 text-white/55 lg:table-cell">{c.source}</td>
                   <td className="hidden px-2 py-3 text-white/55 lg:table-cell">{timeAgo(c.last_contacted_at)}</td>
-                  <td className="px-2 py-3">{c.opted_out ? <Badge tone="red">Opted out</Badge> : <Badge tone="green">Subscribed</Badge>}</td>
+                  <td className="hidden px-2 py-3 md:table-cell">{c.opted_out ? <Badge tone="red">Opted out</Badge> : <Badge tone="green">Subscribed</Badge>}</td>
                 </tr>
               ))}
             </tbody>

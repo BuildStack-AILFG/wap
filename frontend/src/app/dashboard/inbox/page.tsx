@@ -158,6 +158,7 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
   const [showShop, setShowShop] = useState(false);
   const [quick, setQuick] = useState<{ id: string; shortcut: string; text: string }[]>([]);
   const [panel, setPanel] = useState(true);
+  const [info, setInfo] = useState(false); // phone-only contact details sheet (the side panel needs a desktop-width screen)
   const bottomRef = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -230,15 +231,16 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
     <div className="flex min-w-0 flex-1">
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-3">
-          <button onClick={onBack} className="rounded-md p-1 text-white/60 hover:bg-white/10 md:hidden" aria-label="Back to conversations"><X size={18} /></button>
+          <button onClick={onBack} className="rounded-md p-2.5 text-white/60 hover:bg-white/10 md:hidden" aria-label="Back to conversations"><X size={18} /></button>
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 font-semibold">{(c.name.replace("+", "")[0] ?? "?").toUpperCase()}</div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[14.5px] font-semibold text-white">{c.name}</div>
             <div className="truncate text-[12px] text-white/45">+{c.phone}{c.opted_out && <span className="ml-2 text-red-300">opted out</span>}</div>
           </div>
+          <button onClick={() => setInfo(true)} className="rounded-md p-2.5 text-white/60 hover:bg-white/10 lg:hidden" aria-label="Contact details"><UserRound size={18} /></button>
           {canWrite && (
-            <>
-              <Select value={conv.assigned_user?.id ?? "none"} onChange={(e) => patch({ assigned_user_id: e.target.value === "none" ? null : e.target.value }, "Assignment updated")} className="!w-40 !py-1.5 text-[12.5px]" aria-label="Assign to">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:contents">
+              <Select value={conv.assigned_user?.id ?? "none"} onChange={(e) => patch({ assigned_user_id: e.target.value === "none" ? null : e.target.value }, "Assignment updated")} className="min-w-0 flex-1 !py-1.5 text-[12.5px] sm:!w-40 sm:flex-none" aria-label="Assign to">
                 <option value="none">Unassigned</option>
                 {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.user_id === userId ? "Me" : m.full_name || m.email}</option>)}
               </Select>
@@ -248,7 +250,7 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
               <Button size="sm" variant={conv.status === "open" ? "soft" : "ghost"} onClick={() => patch({ status: conv.status === "open" ? "resolved" : "open" }, conv.status === "open" ? "Marked resolved" : "Reopened")}>
                 {conv.status === "open" ? <><Check size={14} /> Resolve</> : "Reopen"}
               </Button>
-            </>
+            </div>
           )}
           <button onClick={() => setPanel((p) => !p)} className="hidden rounded-md p-1.5 text-white/50 hover:bg-white/10 lg:block" aria-label="Toggle contact panel"><UserRound size={16} /></button>
         </header>
@@ -289,17 +291,17 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
                   ))}
                 </div>
               )}
-              <div className={cx("flex items-end gap-2 rounded-xl border p-2", mode === "note" ? "border-amber-500/30 bg-amber-500/[0.06]" : "border-white/10 bg-white/[0.03]")}>
+              <div className={cx("flex flex-wrap items-end gap-1 rounded-xl border p-2 sm:flex-nowrap sm:gap-2", mode === "note" ? "border-amber-500/30 bg-amber-500/[0.06]" : "border-white/10 bg-white/[0.03]")}>
                 <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} disabled={blocked || sending} aria-label={mode === "note" ? "Private note" : "Message"}
                   placeholder={blocked ? "Window closed — use a template" : mode === "note" ? "Only your team can see this note…" : "Type a message… (type / for quick replies)"}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(); } }}
-                  className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-2 py-1 text-[13.5px] text-white placeholder:text-white/30 focus:outline-none disabled:opacity-50" />
+                  className="max-h-40 min-h-[44px] w-full basis-full resize-none bg-transparent px-2 py-1 text-[13.5px] text-white placeholder:text-white/30 focus:outline-none disabled:opacity-50 sm:w-auto sm:flex-1 sm:basis-0" />
                 <input ref={fileRef} type="file" hidden onChange={(e) => void onFile(e.target.files?.[0])} accept="image/jpeg,image/png,image/webp,video/mp4,audio/mpeg,audio/ogg,audio/aac,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" />
                 <button onClick={() => fileRef.current?.click()} disabled={blocked || sending || mode === "note"} className="rounded-md p-2 text-white/50 hover:bg-white/10 hover:text-white disabled:opacity-30" aria-label="Attach file"><Paperclip size={17} /></button>
                 <button onClick={() => setShowTpl(true)} disabled={sending || mode === "note"} className="rounded-md p-2 text-white/50 hover:bg-white/10 hover:text-white disabled:opacity-30" aria-label="Send template"><FileText size={17} /></button>
                 <button onClick={() => setShowShop(true)} disabled={blocked || sending || mode === "note"} className="rounded-md p-2 text-white/50 hover:bg-white/10 hover:text-white disabled:opacity-30" aria-label="Send catalog" title="Send catalog"><ShoppingBag size={17} /></button>
                 <button onClick={() => setShowPay(true)} disabled={sending || mode === "note"} className="rounded-md p-2 text-white/50 hover:bg-white/10 hover:text-white disabled:opacity-30" aria-label="Request payment" title="Request payment"><IndianRupee size={17} /></button>
-                <Button onClick={submit} loading={sending} disabled={!text.trim() || blocked}><Send size={15} /></Button>
+                <Button className="ml-auto" onClick={submit} loading={sending} disabled={!text.trim() || blocked}><Send size={15} /></Button>
               </div>
             </div>
           </footer>
@@ -307,6 +309,11 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
       </section>
 
       {panel && <ContactPanel conv={conv} onChanged={async () => { await loadConv(); onChanged(); }} canWrite={canWrite} />}
+      <div className="lg:hidden">
+        <Modal open={info} onClose={() => setInfo(false)} title="Contact details" width={440}>
+          <ContactPanel sheet conv={conv} onChanged={async () => { await loadConv(); onChanged(); }} canWrite={canWrite} />
+        </Modal>
+      </div>
       {showShop && <SendCatalogModal conversationId={id} onClose={() => setShowShop(false)} onSent={() => { setShowShop(false); void loadMsgs(); }} />}
       <PaymentLinkModal open={showPay} onClose={() => setShowPay(false)} contact={{ id: c.id, name: c.name }} onInsert={(t) => { setMode("reply"); setText((prev) => (prev ? `${prev}
 ${t}` : t)); }} />
@@ -416,7 +423,7 @@ function TemplateModal({ open, onClose, contact, onSend }: { open: boolean; onCl
 
 // ---- contact side panel -----------------------------------------------------------------------------------------------------------------------------------------
 
-function ContactPanel({ conv, onChanged, canWrite }: { conv: ConversationDetail; onChanged: () => void; canWrite: boolean }) {
+function ContactPanel({ conv, onChanged, canWrite, sheet }: { conv: ConversationDetail; onChanged: () => void; canWrite: boolean; sheet?: boolean }) {
   const { toast } = useUi();
   const c = conv.contact;
   const [tag, setTag] = useState("");
@@ -429,12 +436,12 @@ function ContactPanel({ conv, onChanged, canWrite }: { conv: ConversationDetail;
   const ad = c.ad_attribution ?? {};
 
   return (
-    <aside className="hidden w-[300px] shrink-0 overflow-y-auto border-l border-white/10 p-4 lg:block">
+    <aside className={sheet ? "w-full" : "hidden w-[300px] shrink-0 overflow-y-auto border-l border-white/10 p-4 lg:block"}>
       <div className="text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/10 text-[24px] font-semibold">{(c.name.replace("+", "")[0] ?? "?").toUpperCase()}</div>
         <div className="mt-2 text-[15px] font-semibold text-white">{c.name}</div>
         <div className="text-[12.5px] text-white/50">+{c.phone}</div>
-        {c.email && <div className="text-[12.5px] text-white/50">{c.email}</div>}
+        {c.email && <div className="break-all text-[12.5px] text-white/50">{c.email}</div>}
       </div>
 
       <Section title="Labels (this chat)">

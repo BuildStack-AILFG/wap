@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Settings, ShieldCheck } from "lucide-react";
+import { LogOut, Menu, Settings, ShieldCheck } from "lucide-react";
 import NotificationBell from "./NotificationBell";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { clearSession, getRefreshToken, logout } from "@/lib/api";
@@ -104,17 +104,29 @@ export default function TopBar() {
         className="flex h-14 items-center justify-between px-4 backdrop-blur-xl sm:px-6"
         style={{ backgroundColor: "color-mix(in srgb, var(--background) 85%, transparent)", borderBottom: `1px solid ${GLASS_BORDER}` }}
       >
-        <Link href="/dashboard" className="flex items-center gap-2">
-          <img src="/logo.png" alt="" className="h-8 w-8 object-contain" />
-          <span className="text-[16px] font-normal tracking-tight text-white">TalkForGrow</span>
-        </Link>
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("tfg:open-nav"))}
+            className="btn-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white lg:hidden"
+            style={{ backgroundColor: ACCENT }}
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
+            <img src="/logo.png" alt="" className="h-8 w-8 shrink-0 object-contain" />
+            <span className="hidden truncate text-[16px] font-normal tracking-tight text-white min-[420px]:inline">TalkForGrow</span>
+          </Link>
+        </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <NotificationBell />
           <ThemeToggle />
           <Link
             href="/dashboard/settings"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
+            aria-label="Settings"
+            className="hidden h-9 w-9 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white sm:flex"
           >
             <Settings className="h-[18px] w-[18px]" strokeWidth={1.75} />
           </Link>
@@ -125,7 +137,7 @@ export default function TopBar() {
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
-              className="btn-accent flex h-8 w-8 items-center justify-center rounded-full text-[12px] font-semibold text-white"
+              className="btn-accent flex h-10 w-10 items-center justify-center rounded-full text-[12px] font-semibold text-white sm:h-8 sm:w-8"
               style={{ backgroundColor: ACCENT }}
             >
               {initial}

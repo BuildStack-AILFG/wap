@@ -109,7 +109,7 @@ export function statusTone(s: string): keyof typeof TONES {
 
 export function PageHeader({ title, subtitle, actions, icon }: { title: string; subtitle?: string; actions?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3 sm:mb-6 sm:gap-4">
       <div className="flex items-start gap-3">
         {icon && <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: accentTint(13), color: ACCENT }}>{icon}</div>}
         <div>
@@ -123,7 +123,7 @@ export function PageHeader({ title, subtitle, actions, icon }: { title: string; 
 }
 
 export function Page({ children, wide }: { children: ReactNode; wide?: boolean }) {
-  return <div className={cx("mx-auto w-full px-6 py-8", wide ? "max-w-[1400px]" : "max-w-6xl")}>{children}</div>;
+  return <div className={cx("mx-auto w-full px-4 py-5 sm:px-6 sm:py-8", wide ? "max-w-[1400px]" : "max-w-6xl")}>{children}</div>;
 }
 
 const fieldCls = "w-full rounded-lg border border-white/10 bg-field px-3 py-2 text-[13.5px] text-white placeholder:text-white/30 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand disabled:opacity-50";
@@ -157,10 +157,13 @@ export function Toggle({ checked, onChange, disabled, label }: { checked: boolea
 }
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  // On a phone the strip scrolls sideways: keep the chosen tab in view (only when the choice changes, so manual scrolling isn't fought).
+  useEffect(() => { strip.current?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }, [value]);
   return (
-    <div className="mb-5 flex flex-wrap gap-1 border-b border-white/10">
+    <div ref={strip} className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-b border-white/10 px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
       {tabs.map((t) => (
-        <button key={t.id} onClick={() => onChange(t.id)} className={cx("-mb-px border-b-2 px-4 py-2.5 text-[13.5px] font-medium transition", value === t.id ? "text-white" : "border-transparent text-white/50 hover:text-white/80")}
+        <button key={t.id} onClick={() => onChange(t.id)} data-active={value === t.id} className={cx("-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-3 text-[13.5px] font-medium transition sm:py-2.5", value === t.id ? "text-white" : "border-transparent text-white/50 hover:text-white/80")}
           style={value === t.id ? { borderColor: ACCENT } : undefined}>
           {t.label}
           {t.count !== undefined && <span className="ml-2 rounded-full bg-white/10 px-1.5 py-0.5 text-[11px]">{t.count}</span>}
@@ -211,10 +214,10 @@ export function Modal({ open, onClose, title, children, footer, width = 560 }: {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[90vh] w-full flex-col rounded-2xl border border-white/10 bg-surface shadow-2xl" style={{ maxWidth: width }}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[90dvh] w-full flex-col rounded-2xl border border-white/10 bg-surface shadow-2xl" style={{ maxWidth: width }}>
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <h2 className="text-[16px] font-semibold text-white">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-white/50 hover:bg-white/10 hover:text-white"><X size={18} /></button>
+          <button onClick={onClose} aria-label="Close" className="rounded-md p-2 text-white/50 hover:bg-white/10 hover:text-white sm:p-1"><X size={18} /></button>
         </div>
         <div className="overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-white/10 px-5 py-3.5">{footer}</div>}

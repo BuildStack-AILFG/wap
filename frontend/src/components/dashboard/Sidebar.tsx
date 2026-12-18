@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Lock, Menu, X } from "lucide-react";
+import { Lock, X } from "lucide-react";
 import { useIsLocked } from "./UpgradeGate";
 import { QUICK_LINKS, NAV_GROUPS, RAIL_LINKS, SIDEBAR_WIDTH, type NavItem, type NavGroup } from "./navConfig";
 
@@ -42,7 +42,7 @@ function PanelRow({ item, active, onNavigate }: { item: NavItem; active: boolean
       onClick={onNavigate}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="flex items-center rounded"
+      className="flex min-h-11 items-center rounded lg:min-h-0"
       style={{
         gap: 8,
         padding: 8,
@@ -158,6 +158,13 @@ export default function Sidebar() {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
+  // The hamburger lives in the top bar (so it never covers the logo or a banner) and asks the drawer to open.
+  useEffect(() => {
+    const open = () => setMobileOpen(true);
+    window.addEventListener("tfg:open-nav", open);
+    return () => window.removeEventListener("tfg:open-nav", open);
+  }, []);
+
   const activeGroup =
     NAV_GROUPS.find((g) => g.id === hoveredGroupId) ?? NAV_GROUPS.find((g) => groupHasActiveChild(pathname, g)) ?? null;
 
@@ -226,17 +233,6 @@ export default function Sidebar() {
   if (isMobile) {
     return (
       <>
-        {!mobileOpen && (
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="fixed left-4 top-4 z-40 flex h-10 w-10 items-center justify-center rounded-lg text-white shadow-md btn-accent"
-            style={{ backgroundColor: ACCENT }}
-            aria-label="Open menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-        )}
         {mobileOpen && (
           <button
             type="button"
@@ -246,17 +242,17 @@ export default function Sidebar() {
           />
         )}
         <aside
-          className="fixed left-0 top-0 z-50 flex h-full w-[300px] flex-col shadow-2xl backdrop-blur-xl transition-transform duration-200 ease-out"
+          className="fixed left-0 top-0 z-50 flex h-dvh w-[min(300px,88vw)] flex-col shadow-2xl backdrop-blur-xl transition-transform duration-200 ease-out"
           style={{ backgroundColor: GLASS_BG, transform: mobileOpen ? "translateX(0)" : "translateX(-100%)" }}
         >
-          <div className="flex items-center justify-end p-3" style={{ borderBottom: `1px solid ${GLASS_BORDER}` }}>
-            <button type="button" onClick={() => setMobileOpen(false)} className="text-white/60 hover:text-white">
+          <div className="flex items-center justify-between p-3 pl-4" style={{ borderBottom: `1px solid ${GLASS_BORDER}` }}>
+            <span className="text-[15px] font-semibold text-white">Menu</span>
+            <button type="button" aria-label="Close menu" onClick={() => setMobileOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white">
               <X className="h-5 w-5" />
             </button>
           </div>
           <div className="flex flex-1 overflow-hidden">
-            <div className="w-[64px] shrink-0 overflow-y-auto">{rail}</div>
-            <div className="flex-1 overflow-y-auto p-3">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-3">
               <div className="space-y-0.5">
                 {QUICK_LINKS.map((item) => (
                   <PanelRow key={item.id} item={item} active={isItemActive(pathname, item.href)} onNavigate={() => setMobileOpen(false)} />

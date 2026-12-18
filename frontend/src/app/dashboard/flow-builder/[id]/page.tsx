@@ -55,6 +55,7 @@ function Editor() {
   const [nodes, setNodes, onNodesChange] = useNodesState<StepNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false); // phone-only "add a step" sheet (the side palette is hidden below md)
   const [name, setName] = useState("");
   const [trigger, setTrigger] = useState("incoming_message");
   const [save, setSave] = useState<"saved" | "dirty" | "saving" | "error">("saved");
@@ -148,9 +149,9 @@ function Editor() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-2.5">
-        <Link href="/dashboard/flow-builder" className="rounded-md p-1.5 text-white/60 hover:bg-white/10" aria-label="Back to flows"><ArrowLeft size={18} /></Link>
-        <Input value={name} onChange={(e) => { setName(e.target.value); markDirty(); }} className="!w-64 !bg-transparent font-semibold" aria-label="Flow name" />
-        <Select value={trigger} onChange={(e) => { setTrigger(e.target.value); markDirty(); }} className="!w-56 !py-1.5 text-[12.5px]" aria-label="Trigger">{TRIGGERS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</Select>
+        <Link href="/dashboard/flow-builder" className="rounded-md p-2.5 text-white/60 hover:bg-white/10 sm:p-1.5" aria-label="Back to flows"><ArrowLeft size={18} /></Link>
+        <Input value={name} onChange={(e) => { setName(e.target.value); markDirty(); }} className="min-w-0 flex-1 !bg-transparent font-semibold sm:!w-64 sm:flex-none" aria-label="Flow name" />
+        <Select value={trigger} onChange={(e) => { setTrigger(e.target.value); markDirty(); }} className="!w-full !py-1.5 text-[12.5px] sm:!w-56" aria-label="Trigger">{TRIGGERS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</Select>
         <Badge tone={statusTone(flow.status)}>{flow.status}{flow.has_unpublished_changes && " · edits not live"}</Badge>
         <span className="flex items-center gap-1.5 text-[12px] text-white/40">{save === "saving" ? <><Loader2 size={12} className="animate-spin" /> Saving…</> : save === "dirty" ? "Unsaved changes" : save === "error" ? <span className="text-red-300">Save failed</span> : <><CheckCircle2 size={12} className="text-emerald-400" /> Saved</>}</span>
         <div className="ml-auto flex items-center gap-2">
@@ -183,12 +184,27 @@ function Editor() {
             <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="color-mix(in srgb, var(--foreground) 14%, transparent)" />
             <Controls showInteractive={false} /><MiniMap pannable zoomable nodeColor={(n) => STEP_META[(n as StepNode).data.stepType]?.color ?? "#555"} maskColor="color-mix(in srgb, var(--background) 65%, transparent)" className="!hidden lg:!block" />
           </ReactFlow>
+          <button type="button" onClick={() => setAddOpen(true)} className="btn-accent absolute bottom-4 right-4 z-10 flex h-12 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-white shadow-lg md:hidden" style={{ background: "var(--brand)" }}>+ Add step</button>
           {trig && <div className="pointer-events-none absolute left-3 top-3 max-w-xs rounded-lg bg-black/60 px-3 py-2 text-[11.5px] text-white/55 backdrop-blur"><ListChecks size={12} className="mr-1 inline" />{trig.hint}</div>}
         </div>
 
         <aside className="hidden w-[320px] shrink-0 overflow-y-auto border-l border-white/10 p-4 lg:block">
           {sel ? <Inspector key={sel.id} type={sel.data.stepType} data={sel.data.config} onChange={updateSel} onDelete={deleteSel} templates={templates} members={members} trigger={trigger} /> : <div className="pt-10 text-center text-[13px] text-white/40">Select a step to edit it.<br />Drag from a step&apos;s green dot to connect it to the next one.</div>}
         </aside>
+      </div>
+
+      <div className="md:hidden">
+        <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add a step" width={420}>
+          {groups.map(([g, items]) => (
+            <div key={g} className="mb-4"><div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-white/35">{g}</div>
+              {items.map(([k, m]) => <button key={k} onClick={() => { addStep(k); setAddOpen(false); }} className="mb-1.5 flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-[14px] text-white/85 active:bg-white/[0.08]"><span className="h-3 w-3 shrink-0 rounded-full" style={{ background: m.color }} /><span className="min-w-0"><span className="block">{m.label}</span><span className="block truncate text-[11.5px] text-white/40">{m.description}</span></span></button>)}</div>
+          ))}
+        </Modal>
+      </div>
+      <div className="lg:hidden">
+        <Modal open={!!sel} onClose={() => setSelected(null)} title={sel ? (STEP_META[sel.data.stepType]?.label ?? "Edit step") : "Edit step"} width={480}>
+          {sel && <Inspector key={sel.id} type={sel.data.stepType} data={sel.data.config} onChange={updateSel} onDelete={deleteSel} templates={templates} members={members} trigger={trigger} />}
+        </Modal>
       </div>
 
       <RunModal open={showRun} onClose={() => setShowRun(false)} flowId={id} onStarted={() => { setTab("runs"); void loadRuns(); }} />
