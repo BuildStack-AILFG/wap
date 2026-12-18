@@ -15,6 +15,7 @@ from app.api.deps import Ctx, get_ctx, get_db, require_writer
 from app.models.template import WhatsAppTemplate
 from app.models.tenant import Tenant
 from app.models.whatsapp_account import WhatsAppAccount
+from app.services import entitlements
 from app.services.ai import agent as ai_agent
 from app.services.whatsapp import templates as svc
 from app.services.whatsapp.graph import GraphError
@@ -211,6 +212,8 @@ class DraftRequest(BaseModel):
 async def ai_draft(body: DraftRequest, ctx: Ctx = Depends(require_writer), db: AsyncSession = Depends(get_db)) -> dict:
     """AI Copilot: draft template copy from a short description."""
     tenant = await db.get(Tenant, ctx.tenant_id)
+    if not await entitlements.has_feature(db, tenant, "ai_agent"):
+        raise entitlements.upgrade_error("ai_agent")
     try:
         conn = ai_agent.connection(tenant)
         await ai_agent._meter(db, tenant, conn.own)

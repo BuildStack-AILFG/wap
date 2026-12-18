@@ -12,7 +12,7 @@ from app.api.deps import Ctx, get_ctx, get_db
 from app.models.plan import Plan
 from app.models.platform import PlatformSetting
 from app.models.tenant import Tenant
-from app.services.plan_catalog import FEATURES, TRIAL_DAYS_DEFAULT
+from app.services.plan_catalog import FEATURES, NEW_FEATURE_KEYS, TRIAL_DAYS_DEFAULT
 
 TRIAL_DAYS_KEY = "trial_days"
 
@@ -21,6 +21,12 @@ def features_of(plan: Plan | None) -> dict[str, bool]:
     """Every catalogue feature -> on/off for this plan. A feature the plan doesn't mention is on."""
     stored = (plan.features if plan else None) or {}
     return {key: bool(stored.get(key, True)) for key in FEATURES}
+
+
+def client_features_of(plan: Plan | None) -> dict[str, bool]:
+    """What the browser sees. Same as features_of, except a Phase 0 key that is off is left out, so the response for existing plans
+    is unchanged. The frontend treats a missing key as locked. Backend gating must keep using features_of (a missing key there means ON)."""
+    return {k: v for k, v in features_of(plan).items() if k not in NEW_FEATURE_KEYS or v}
 
 
 async def features_for(db: AsyncSession, tenant: Tenant) -> dict[str, bool]:
@@ -33,6 +39,11 @@ def upgrade_error(feature: str) -> HTTPException:
         status_code=status.HTTP_402_PAYMENT_REQUIRED,
         detail={"error": f"{label} isn't included in your current plan. Upgrade your plan to access this.", "feature": feature, "upgrade": True},
     )
+
+
+async def has_feature(db: AsyncSession, tenant: Tenant, feature: str) -> bool:
+    """True when the workspace's plan has `feature` on. Never raises: use it where the caller decides what to do when it's off."""
+    return bool((await features_for(db, tenant)).get(feature, True))
 
 
 async def ensure_feature(db: AsyncSession, tenant_id: uuid.UUID, feature: str) -> None:

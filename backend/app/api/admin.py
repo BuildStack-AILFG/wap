@@ -134,7 +134,7 @@ async def _detail(db: AsyncSession, t: Tenant) -> dict:
     return {
         **_tenant_row(t, plan, owner, len(members)),
         "quotas": {**((plan.quotas if plan else None) or {}), **(t.quotas_override or {})}, "quotas_override": t.quotas_override or {},
-        "features": entitlements.features_of(plan),
+        "features": entitlements.client_features_of(plan),
         "usage": {"contacts": contacts, "automation_flows": flows, "team_members": len(members), "whatsapp_numbers": numbers},
         "members": [{"user_id": str(u.id), "email": u.email, "full_name": u.full_name, "role": role, "last_login_at": _iso(u.last_login_at), "is_active": u.is_active} for role, u in members],
         "payments": [{"id": str(p.id), "plan_id": p.plan_id, "months": p.months, "total_amount": p.total_amount, "invoice_number": p.invoice_number, "paid_at": _iso(p.paid_at)} for p in pays],
@@ -218,7 +218,7 @@ def _plan_out(p: Plan, workspaces: int) -> dict:
 @router.get("/plans")
 async def list_plans(_: User = Depends(require_platform_admin), db: AsyncSession = Depends(get_db)) -> dict:
     counts = {pid: n for pid, n in (await db.execute(select(Tenant.plan_id, func.count()).where(Tenant.status != "deleted").group_by(Tenant.plan_id))).all()}
-    order = {"trial": 0, "free": 1, "starter": 2, "growth": 3, "scale": 4, "enterprise": 5}
+    order = {"trial": 0, "free": 1, "starter": 2, "growth": 3, "pro": 4, "premium": 5, "scale": 6, "enterprise": 7}
     plans = sorted((await db.execute(select(Plan))).scalars().all(), key=lambda p: (order.get(p.id, 9), p.id))
     return {"plans": [_plan_out(p, counts.get(p.id, 0)) for p in plans], "feature_catalog": FEATURES, "quota_keys": list(QUOTA_KEYS),
             "trial_days": await entitlements.trial_days(db)}

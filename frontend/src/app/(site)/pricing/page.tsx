@@ -7,7 +7,7 @@ import { pageMetadata, softwareLd, type Faq } from "@/lib/site/seo";
 
 export const metadata = pageMetadata({
   title: "Pricing — WhatsApp Automation Plans in ₹",
-  description: "Two simple plans for WhatsApp Business automation: Starter ₹799 and Growth ₹1,299 per month plus GST, with every feature included. Enterprise on request. Start with a free trial, pay with UPI or card, get GST invoices.",
+  description: "Four simple plans for WhatsApp Business automation: Starter ₹799, Pro ₹1,299, Premium ₹2,999 and Premium Plus ₹4,999 per month plus GST. Start with a free trial, pay with UPI or card, get GST invoices.",
   path: "/pricing",
   ogTitle: "Simple pricing, built for Indian businesses",
   ogKind: "Pricing",
@@ -16,7 +16,7 @@ export const metadata = pageMetadata({
 
 const faqs = (days: number): Faq[] => [
   { q: "How does the free trial work?", a: `Every new workspace gets a ${days}-day free trial with no credit card. You get the core product — shared inbox, auto-replies, flows, templates, the website widget, the sales pipeline and the AI agent — with small limits on outbound messaging. A few advanced features (analytics, reports, auto-assignment, API & webhooks, app integrations) unlock when you subscribe.` },
-  { q: "What's the difference between Starter and Growth?", a: "Only volume. Both plans include every feature. Growth gives you more WhatsApp numbers, team members, contacts, campaign recipients, automation flows and AI replies, so you never have to choose between features and price." },
+  { q: "What's the difference between the plans?", a: "Starter covers the core product. Pro gives you more WhatsApp numbers, team members, contacts, campaign recipients, automation flows and AI replies. Premium adds the advanced AI and automation features, and Premium Plus includes every feature we offer." },
   { q: "Are the prices inclusive of GST?", a: "No. Prices are shown before GST. 18% GST is added at checkout and shown on your invoice with a CGST/SGST or IGST breakup." },
   { q: "Do plans renew automatically?", a: "No. Plans are prepaid and don't auto-debit. We email you before your plan ends so you can renew when you're ready." },
   { q: "Does the plan price include WhatsApp message charges?", a: "No. Meta charges for certain WhatsApp message categories under its own pricing, billed separately by Meta. TalkForGrow's plans cover the software: inbox, automation, campaigns, AI, pipeline and payments." },
@@ -24,7 +24,6 @@ const faqs = (days: number): Faq[] => [
   { q: "Can I change plans later?", a: "Yes. Upgrade or switch any time; the unused time on your current plan is credited toward the new one, shown before you pay." },
   { q: "Is there a money-back guarantee?", a: "If you're unhappy within 7 days of your first paid purchase, contact us and we'll refund it in full. See the refund policy for details." },
   { q: "What happens if my plan expires?", a: "After a short grace period your workspace moves to the free plan with lower limits and the advanced features lock again. Nothing is deleted — renew to restore everything." },
-  { q: "What does Enterprise include?", a: "Custom limits, annual invoicing, guided onboarding and migration, a security review and a named account manager. Talk to us and we'll size it to your volume." },
 ];
 
 // Re-render every 5 minutes so price changes made in the admin console reach this page without a redeploy.

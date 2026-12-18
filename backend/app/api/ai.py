@@ -17,7 +17,7 @@ from app.models.contact import Contact
 from app.models.conversation import Conversation
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.models.tenant import Tenant
-from app.services import quotas
+from app.services import entitlements, quotas
 from app.services.ai import agent, knowledge
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -65,6 +65,8 @@ async def get_config(ctx: Ctx = Depends(get_ctx), db: AsyncSession = Depends(get
 @router.put("/config")
 async def put_config(body: AIConfigIn, ctx: Ctx = Depends(require_manager), db: AsyncSession = Depends(get_db)) -> dict:
     tenant = await db.get(Tenant, ctx.tenant_id)
+    if body.enabled and not await entitlements.has_feature(db, tenant, "ai_agent"):
+        raise entitlements.upgrade_error("ai_agent")
     current = dict((tenant.settings or {}).get("ai") or {})
     new = {**body.model_dump(exclude={"api_key"}), "handoff_keywords": [k.strip() for k in body.handoff_keywords if k.strip()],
            "qualification_fields": [f.strip() for f in body.qualification_fields if f.strip()]}
@@ -160,6 +162,8 @@ class TestBody(BaseModel):
 async def test_agent(body: TestBody, ctx: Ctx = Depends(get_ctx), db: AsyncSession = Depends(get_db)) -> dict:
     """Playground: run the agent against a throwaway contact without sending anything on WhatsApp."""
     tenant = await db.get(Tenant, ctx.tenant_id)
+    if not await entitlements.has_feature(db, tenant, "ai_agent"):
+        raise entitlements.upgrade_error("ai_agent")
     probe_contact = Contact(tenant_id=ctx.tenant_id, name="Test customer", phone="0000000000", custom_fields={})
     probe_conv = Conversation(id=uuid.uuid4(), tenant_id=ctx.tenant_id, contact_id=uuid.uuid4(), account_id=uuid.uuid4())
     try:

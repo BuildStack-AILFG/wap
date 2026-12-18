@@ -53,8 +53,8 @@ async def public_plans(db: AsyncSession = Depends(get_db)) -> Response:
     trial = await db.get(Plan, "trial")
     body = {
         "plans": [{"id": p.id, "name": p.name, "per_month": {"monthly": p.price_monthly, "quarterly": p.price_quarterly, "yearly": p.price_yearly},
-                   "quotas": p.quotas or {}, "features": entitlements.features_of(p)} for p in sorted(rows, key=lambda p: (p.price_monthly is None, p.price_monthly or 0))],
-        "trial": {"days": await entitlements.trial_days(db), "quotas": (trial.quotas if trial else {}) or {}, "features": entitlements.features_of(trial)},
+                   "quotas": p.quotas or {}, "features": entitlements.client_features_of(p)} for p in sorted(rows, key=lambda p: (p.price_monthly is None, p.price_monthly or 0))],
+        "trial": {"days": await entitlements.trial_days(db), "quotas": (trial.quotas if trial else {}) or {}, "features": entitlements.client_features_of(trial)},
         "feature_catalog": FEATURES,
     }
     return Response(json.dumps(body), media_type="application/json", headers={"Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*"})

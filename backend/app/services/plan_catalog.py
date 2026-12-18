@@ -20,16 +20,50 @@ FEATURES: dict[str, dict[str, str]] = {
     "assignment_rules": {"label": "Auto-assignment rules", "blurb": "Route new chats to the right teammate automatically."},
     "api_access": {"label": "API keys & webhooks", "blurb": "Send messages and receive events from your own systems."},
     "integrations": {"label": "App integrations", "blurb": "Shopify, WooCommerce, Razorpay and other event triggers."},
+    # Pro / Premium features (Phase 0). Off on every existing plan.
+    "copilot": {"label": "AI copilot", "blurb": "Ask in plain language to run campaigns, templates and settings."},
+    "template_autopilot": {"label": "Template autopilot", "blurb": "AI drafts, submits and fixes rejected templates."},
+    "revenue_autopilot": {"label": "Revenue autopilot", "blurb": "Automatic payment reminders, follow-ups and win-back."},
+    "roi_dashboard": {"label": "ROI dashboard", "blurb": "Revenue attributed to TalkForGrow and the lead-to-paid funnel."},
+    "owner_briefing": {"label": "Owner briefing", "blurb": "A daily summary of your business on WhatsApp."},
+    "playbooks": {"label": "Industry playbooks", "blurb": "One-click setup for your industry."},
+    "outcome_billing": {"label": "Outcome billing", "blurb": "Pay per result instead of a flat monthly fee."},
 }
+
+# Keys added in Phase 0. They are OFF unless a plan turns them on, and existing plans are explicitly OFF for them.
+NEW_FEATURE_KEYS = ("copilot", "template_autopilot", "revenue_autopilot", "roi_dashboard", "owner_briefing", "playbooks", "outcome_billing")
 
 TRIAL_DAYS_DEFAULT = 14
 
 _UNLIMITED = 999999
-_ALL_ON = {k: True for k in FEATURES}
+_ALL_ON = {k: k not in NEW_FEATURE_KEYS for k in FEATURES}
 # Locked on the trial and on the free plan a lapsed trial falls back to. The WhatsApp AI agent deliberately stays on for the trial.
 _TRIAL_FEATURES = {**_ALL_ON, "conversation_analytics": False, "campaign_reports": False, "sales_reports": False, "assignment_rules": False,
                    "api_access": False, "integrations": False}
 _FREE_FEATURES = {**_TRIAL_FEATURES, "ai_agent": False}
+
+# ---- Pro and Premium: edit prices, quotas and features HERE ------------------------------------------------------------
+# Prices are paise per month. Quarterly is about 10% off and yearly about 20% off, rounded down to the nearest ₹1 (same as Growth).
+PRO_PRICE_MONTHLY = 299900
+PRO_PRICE_QUARTERLY = 269900
+PRO_PRICE_YEARLY = 239900
+PREMIUM_PRICE_MONTHLY = 499900
+PREMIUM_PRICE_QUARTERLY = 449900
+PREMIUM_PRICE_YEARLY = 399900
+
+PRO_QUOTAS = {
+    "max_whatsapp_numbers": 5, "max_team_members": 15, "max_automation_flows": 50, "max_contacts": 25000,
+    "max_broadcast_recipients_per_month": 25000, "ai_replies_included_per_month": 5000, "max_knowledge_sources": 25,
+}
+PREMIUM_QUOTAS = {
+    "max_whatsapp_numbers": 10, "max_team_members": 30, "max_automation_flows": 150, "max_contacts": 100000,
+    "max_broadcast_recipients_per_month": 100000, "ai_replies_included_per_month": 15000, "max_knowledge_sources": 60,
+}
+# Pro = everything Growth has + these. Premium = Pro + the two below.
+_PRO_FEATURES = {**_ALL_ON, "copilot": True, "template_autopilot": True, "owner_briefing": True, "roi_dashboard": True, "playbooks": True,
+                 "revenue_autopilot": False, "outcome_billing": False}
+_PREMIUM_FEATURES = {**_PRO_FEATURES, "revenue_autopilot": True, "outcome_billing": True}
+# ------------------------------------------------------------------------------------------------------------------------
 
 PLANS: list[dict] = [
     {
@@ -51,10 +85,18 @@ PLANS: list[dict] = [
                    "ai_replies_included_per_month": 500, "max_knowledge_sources": 3},
     },
     {
-        "id": "growth", "name": "Growth", "price_monthly": 129900, "price_quarterly": 116900, "price_yearly": 103900, "is_default_trial": False, "is_public": True,
+        "id": "growth", "name": "Pro", "price_monthly": 129900, "price_quarterly": 116900, "price_yearly": 103900, "is_default_trial": False, "is_public": True,
         "features": _ALL_ON,
         "quotas": {"max_whatsapp_numbers": 3, "max_team_members": 8, "max_automation_flows": 20, "max_contacts": 10000, "max_broadcast_recipients_per_month": 10000,
                    "ai_replies_included_per_month": 2000, "max_knowledge_sources": 10},
+    },
+    {   # Public name "Premium". The internal id stays "pro" so no stored plan_id changes; the content is what was planned for Pro.
+        "id": "pro", "name": "Premium", "price_monthly": PRO_PRICE_MONTHLY, "price_quarterly": PRO_PRICE_QUARTERLY, "price_yearly": PRO_PRICE_YEARLY,
+        "is_default_trial": False, "is_public": True, "features": _PRO_FEATURES, "quotas": PRO_QUOTAS,
+    },
+    {   # Public name "Premium Plus". Internal id stays "premium"; the content is what was planned for Premium. Gets every feature.
+        "id": "premium", "name": "Premium Plus", "price_monthly": PREMIUM_PRICE_MONTHLY, "price_quarterly": PREMIUM_PRICE_QUARTERLY,
+        "price_yearly": PREMIUM_PRICE_YEARLY, "is_default_trial": False, "is_public": True, "features": _PREMIUM_FEATURES, "quotas": PREMIUM_QUOTAS,
     },
     {   # Retired tier: hidden from sale, still honoured for workspaces that bought it.
         "id": "scale", "name": "Scale", "price_monthly": 599900, "price_quarterly": 539900, "price_yearly": 479900, "is_default_trial": False, "is_public": False,
@@ -63,7 +105,7 @@ PLANS: list[dict] = [
                    "ai_replies_included_per_month": 10000, "max_knowledge_sources": 25},
     },
     {
-        "id": "enterprise", "name": "Enterprise", "price_monthly": None, "price_quarterly": None, "price_yearly": None, "is_default_trial": False, "is_public": True,
+        "id": "enterprise", "name": "Enterprise", "price_monthly": None, "price_quarterly": None, "price_yearly": None, "is_default_trial": False, "is_public": False,
         "features": _ALL_ON,
         "quotas": {k: _UNLIMITED for k in ("max_whatsapp_numbers", "max_team_members", "max_automation_flows", "max_contacts", "max_broadcast_recipients_per_month",
                                            "ai_replies_included_per_month", "max_knowledge_sources")},

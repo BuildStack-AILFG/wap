@@ -27,7 +27,7 @@ from app.models.conversation import Conversation, Message
 from app.models.template import WhatsAppTemplate
 from app.models.tenant import Tenant, TenantMembership
 from app.models.whatsapp_account import WhatsAppAccount
-from app.services import assignment, outbound_webhooks, pipeline, templating
+from app.services import assignment, entitlements, outbound_webhooks, pipeline, templating
 from app.services.ai import agent as ai_agent
 from app.services.phone import InvalidPhone, normalize_phone
 from app.services.whatsapp import messaging
@@ -473,7 +473,8 @@ async def _exec_node(db, ex, graph, node, tenant, contact, conv, account) -> tup
         try:
             deal = await pipeline.deal_for_contact(db, tenant.id, contact.id)
             link = await payment_links.create(db, tenant.id, None, amount=int(round(float(d.get("amount") or 0) * 100)), currency=str(d.get("currency") or "INR"),
-                                              description=r(d.get("description")) or "Payment", contact_id=contact.id, deal_id=deal.id if deal else None)
+                                              description=r(d.get("description")) or "Payment", contact_id=contact.id, deal_id=deal.id if deal else None,
+                                              conversation_id=conv.id, source="automation", automation_flow_id=ex.flow_id)
         except (payment_links.LinkError, ValueError, TypeError) as exc:
             _log(ex, nid, "skipped", getattr(exc, "message", str(exc)))
             return "next", None
@@ -483,6 +484,9 @@ async def _exec_node(db, ex, graph, node, tenant, contact, conv, account) -> tup
         return "next", None
 
     if t == "ai_reply":
+        if not await entitlements.has_feature(db, tenant, "ai_agent"):
+            _log(ex, nid, "skipped", "AI agent isn't included in this plan")
+            return "next", None
         question = await _last_inbound(db, conv) or ""
         try:
             res = await ai_agent.answer(db, tenant, conv, contact, question, extra_instructions=d.get("instructions") or "")

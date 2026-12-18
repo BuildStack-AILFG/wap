@@ -96,7 +96,8 @@ def out(link: PaymentLink, contact: Contact | None = None) -> dict:
 
 
 async def create(db: AsyncSession, tenant_id: uuid.UUID, user_id: uuid.UUID | None, *, amount: int, currency: str, description: str, contact_id: uuid.UUID | None,
-                 deal_id: uuid.UUID | None, expire_days: int = 7) -> PaymentLink:
+                 deal_id: uuid.UUID | None, expire_days: int = 7, conversation_id: uuid.UUID | None = None, source: str | None = None,
+                 broadcast_id: uuid.UUID | None = None, automation_flow_id: uuid.UUID | None = None) -> PaymentLink:
     keys = await get_keys(db, tenant_id)
     if keys is None:
         raise LinkError("Connect your Razorpay account first (Settings → Payments).", 409)
@@ -120,7 +121,8 @@ async def create(db: AsyncSession, tenant_id: uuid.UUID, user_id: uuid.UUID | No
     except razorpay.RazorpayError as exc:
         raise LinkError(f"Razorpay: {exc.message}", 502 if exc.status >= 500 or exc.status == 0 else 422)
     link = PaymentLink(tenant_id=tenant_id, contact_id=contact_id, deal_id=deal_id, created_by=user_id, razorpay_link_id=rp["id"], reference_id=reference, short_url=rp["short_url"],
-                       amount=amount, currency=currency.upper(), description=description or None, status="created")
+                       amount=amount, currency=currency.upper(), description=description or None, status="created",
+                       conversation_id=conversation_id, source=source, broadcast_id=broadcast_id, automation_flow_id=automation_flow_id)
     db.add(link)
     await db.commit()
     await db.refresh(link)

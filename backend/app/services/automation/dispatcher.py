@@ -32,7 +32,7 @@ from app.models.conversation import Conversation, Message
 from app.models.custom_reply import CustomReply
 from app.models.tenant import Tenant
 from app.models.whatsapp_account import WhatsAppAccount
-from app.services import assignment, commerce, followups, team_hub, templating
+from app.services import assignment, commerce, entitlements, followups, team_hub, templating
 from app.services.ai import agent as ai_agent
 from app.services.automation import flow_engine
 from app.services.whatsapp import messaging
@@ -177,7 +177,7 @@ async def run(db: AsyncSession, tenant: Tenant, account: WhatsAppAccount, conv: 
             hit = next((r for r in replies if r.match_type == mode and _text_matches(_keywords(r.trigger), text, mode)), None)
             if hit:
                 break
-        if hit is None and settings.get("intent_matching_enabled") and replies:
+        if hit is None and settings.get("intent_matching_enabled") and replies and await entitlements.has_feature(db, tenant, "ai_agent"):
             hit = await _intent_match(db, tenant, replies, text)
         if hit is not None:
             await _apply_reply(db, tenant, account, conv, contact, hit)
@@ -186,6 +186,9 @@ async def run(db: AsyncSession, tenant: Tenant, account: WhatsAppAccount, conv: 
     # 7/8 — AI agent
     ai_cfg = ai_agent.get_config(tenant)
     if ai_cfg["enabled"] and msg.type in TEXT_TYPES and text:
+        if not await entitlements.has_feature(db, tenant, "ai_agent"):  # Free plan: skip quietly, even with the workspace's own key
+            log.info("AI agent skipped: not included in the tenant's plan (tenant=%s)", tenant.id)
+            return "none"
         return await _ai_reply(db, tenant, account, conv, contact, text, msg)
     return "none"
 

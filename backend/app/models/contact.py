@@ -33,6 +33,10 @@ class Contact(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     opted_out: Mapped[bool] = mapped_column(Boolean, default=False)
     opted_out_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Opt-in record (Phase 0, informational only: broadcasts do not check these yet).
+    whatsapp_opt_in: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    opt_in_source: Mapped[str | None] = mapped_column(Text, nullable=True)
+    opt_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     last_contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

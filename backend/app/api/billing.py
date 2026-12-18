@@ -11,13 +11,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import Ctx, get_ctx, get_db, require_manager, require_writer
+from app.api.deps import Ctx, get_ctx, get_db, is_platform_admin, require_manager, require_writer
 from app.core import ratelimit
 from app.core.config import get_settings
 from app.models.billing import Payment, PaymentLink
 from app.models.contact import Contact
 from app.models.plan import Plan
-from app.models.tenant import Tenant
+from app.models.tenant import Tenant, User
 from app.services import billing as svc
 from app.services import payment_links as links
 from app.services import razorpay
@@ -29,6 +29,18 @@ payments = APIRouter(prefix="/payments", tags=["payments"])
 
 def _err(exc: svc.BillingError | links.LinkError) -> HTTPException:
     return HTTPException(status_code=exc.status, detail={"error": exc.message})
+
+
+async def _hidden_plan_guard(db: AsyncSession, ctx: Ctx, plan_id: str) -> None:
+    """Plans with is_public = False (Pro, Premium, Scale today) can't be bought by workspace owners yet. Platform admins may still
+    buy them to test. Admin assignment of a plan in the admin console doesn't go through here at all."""
+    plan = await db.get(Plan, plan_id)
+    if plan is None or plan.is_public:
+        return
+    user = await db.get(User, ctx.user_id)
+    if user is not None and is_platform_admin(user):
+        return
+    raise HTTPException(status_code=403, detail={"error": "This plan is not available yet."})
 
 
 def _rp(exc: razorpay.RazorpayError) -> HTTPException:
@@ -115,6 +127,7 @@ async def put_profile(body: ProfileIn, ctx: Ctx = Depends(require_manager), db: 
 
 @router.post("/quote")
 async def quote(body: PlanChoice, ctx: Ctx = Depends(require_manager), db: AsyncSession = Depends(get_db)) -> dict:
+    await _hidden_plan_guard(db, ctx, body.plan_id)
     try:
         return (await svc.quote(db, await _tenant(db, ctx), body.plan_id, body.interval)).to_dict()
     except svc.BillingError as exc:
@@ -125,6 +138,7 @@ async def quote(body: PlanChoice, ctx: Ctx = Depends(require_manager), db: Async
 async def checkout(body: PlanChoice, request: Request, ctx: Ctx = Depends(require_manager), db: AsyncSession = Depends(get_db)) -> dict:
     """Create a Razorpay order for the chosen plan; the browser opens Razorpay Checkout with the returned values."""
     ratelimit.limit(request, "checkout", 20, 3600, str(ctx.tenant_id))
+    await _hidden_plan_guard(db, ctx, body.plan_id)
     tenant = await _tenant(db, ctx)
     profile = svc.get_profile(tenant)
     if not profile["legal_name"] or not profile["state_code"]:
@@ -255,7 +269,7 @@ async def list_links(contact_id: uuid.UUID | None = None, deal_id: uuid.UUID | N
 async def create_link(body: LinkIn, ctx: Ctx = Depends(require_writer), db: AsyncSession = Depends(get_db)) -> dict:
     try:
         link = await links.create(db, ctx.tenant_id, ctx.user_id, amount=body.amount, currency=body.currency, description=body.description, contact_id=body.contact_id,
-                                  deal_id=body.deal_id, expire_days=body.expire_days)
+                                  deal_id=body.deal_id, expire_days=body.expire_days, source="manual")
     except links.LinkError as exc:
         raise _err(exc)
     contact = await db.get(Contact, link.contact_id) if link.contact_id else None

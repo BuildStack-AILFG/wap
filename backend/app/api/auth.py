@@ -217,6 +217,6 @@ async def me(
             "plan_name": plan.name if plan else tenant.plan_id,
             "trial_ends_at": tenant.trial_ends_at.isoformat() if tenant.trial_ends_at else None,
             "plan_state": billing_svc.plan_state(tenant),
-            "features": entitlements.features_of(plan),
+            "features": entitlements.client_features_of(plan),
         },
     }

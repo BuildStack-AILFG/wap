@@ -28,6 +28,7 @@ from app.models.sales_task import SalesTask
 from app.models.tenant import Tenant, TenantMembership, User
 from app.models.whatsapp_account import WhatsAppAccount
 from app.services import pipeline
+from app.services import entitlements
 from app.services.ai import agent as ai_agent
 from app.services.whatsapp import messaging
 
@@ -353,6 +354,8 @@ def _ask_ai_prompt(now_local: datetime) -> str:
 
 
 async def _ai_command(tenant: Tenant, text: str, tz: ZoneInfo, db: AsyncSession) -> dict | None:
+    if not await entitlements.has_feature(db, tenant, "ai_agent"):
+        return None  # plan without AI: the keyword commands still work
     if not ai_agent.get_config(tenant)["enabled"]:
         return None
     try:

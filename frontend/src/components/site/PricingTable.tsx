@@ -83,7 +83,7 @@ function PlanCard({ plan, period }: { plan: PlanInfo; period: Period }) {
           </>
         ) : (
           <>
-            <Li strong>{plan.id === "starter" ? "Every feature included" : "Everything in Starter, with more room"}</Li>
+            <Li strong>{PLAN_LEAD[plan.id] ?? "Everything included"}</Li>
             {limitBullets(plan.limits).map((f) => <Li key={f}>{f}</Li>)}
           </>
         )}
@@ -91,6 +91,13 @@ function PlanCard({ plan, period }: { plan: PlanInfo; period: Period }) {
     </div>
   );
 }
+
+const PLAN_LEAD: Record<string, string> = {
+  starter: "Every feature included",
+  growth: "Everything in Starter, with more room",  // shown as Pro
+  pro: "Everything in Pro, plus the advanced AI and automation features",  // shown as Premium
+  premium: "Everything in Premium, plus every feature we offer",  // shown as Premium Plus
+};
 
 function Li({ children, strong }: { children: React.ReactNode; strong?: boolean }) {
   return <li className={`flex gap-2.5 ${strong ? "font-semibold text-white" : ""}`}><Check size={15} className="mt-0.5 shrink-0 text-brand" strokeWidth={2.5} />{children}</li>;
@@ -124,7 +131,7 @@ export function PlanCards({ plans, initialPeriod = "yearly" }: Pick<Props, "plan
         <PeriodToggle period={period} onChange={setPeriod} plans={plans} />
         <p className="text-[13px] text-white/45">Prices in ₹ per month, excluding {GST_PERCENT}% GST · switch or cancel any time</p>
       </div>
-      <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-3">
+      <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-2 xl:grid-cols-4">
         {plans.map((p) => <PlanCard key={p.id} plan={p} period={period} />)}
       </div>
     </div>

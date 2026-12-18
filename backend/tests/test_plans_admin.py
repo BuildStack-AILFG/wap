@@ -80,7 +80,7 @@ async def test_trial_broadcasts_are_capped_at_twenty_recipients(ws):
 
 async def test_billing_overview_offers_only_plans_on_sale(ws):
     ids = [p["id"] for p in (await ws.get("/billing")).json()["plans"]]
-    assert ids == ["starter", "growth", "enterprise"]  # the retired Scale tier, Free and Trial are never offered
+    assert ids == ["starter", "growth", "pro", "premium"]  # the retired Scale tier, Enterprise, Free and Trial are never offered
 
 
 # ---- public price list ---------------------------------------------------------------------------------------------------------
@@ -90,9 +90,10 @@ async def test_public_plans_lists_only_what_is_for_sale(app_client):
     assert r.status_code == 200
     body = r.json()
     ids = [p["id"] for p in body["plans"]]
-    assert ids == ["starter", "growth", "enterprise"]  # no free / trial / retired scale
-    starter, growth, enterprise = body["plans"]
-    assert starter["per_month"]["monthly"] == 79900 and growth["per_month"]["monthly"] == 129900 and enterprise["per_month"]["monthly"] is None
+    assert ids == ["starter", "growth", "pro", "premium"]  # no free / trial / retired scale / enterprise
+    starter, growth, pro, premium = body["plans"]
+    assert [starter["per_month"]["monthly"], growth["per_month"]["monthly"], pro["per_month"]["monthly"], premium["per_month"]["monthly"]] == [79900, 129900, 299900, 499900]
+    assert growth["name"] == "Pro" and pro["name"] == "Premium" and premium["name"] == "Premium Plus"
     assert body["trial"]["days"] == 14 and body["trial"]["features"]["api_access"] is False and body["trial"]["features"]["ai_agent"] is True
     assert "conversation_analytics" in body["feature_catalog"]
 

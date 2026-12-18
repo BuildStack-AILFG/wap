@@ -36,7 +36,9 @@ COLUMN_ALIASES = {"mobile": "phone", "phone_number": "phone", "phonenumber": "ph
 def _out(c: Contact) -> dict:
     return {
         "id": str(c.id), "name": c.name, "phone": c.phone, "email": c.email, "tags": c.tags or [], "traits": c.custom_fields or {}, "source": c.source,
-        "opted_out": c.opted_out, "last_contacted_at": c.last_contacted_at.isoformat() if c.last_contacted_at else None,
+        "opted_out": c.opted_out, "opted_out_at": c.opted_out_at.isoformat() if c.opted_out_at else None,
+        "whatsapp_opt_in": c.whatsapp_opt_in, "opt_in_source": c.opt_in_source, "opt_in_at": c.opt_in_at.isoformat() if c.opt_in_at else None,
+        "last_contacted_at": c.last_contacted_at.isoformat() if c.last_contacted_at else None,
         "created_at": c.created_at.isoformat() if c.created_at else None,
         "lead_score": c.lead_score, "lead_score_reason": c.lead_score_reason, "lead_scored_at": c.lead_scored_at.isoformat() if c.lead_scored_at else None,
     }

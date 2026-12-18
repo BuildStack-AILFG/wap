@@ -264,7 +264,7 @@ async def advance_checkout(db: AsyncSession, account: WhatsAppAccount, conv: Con
         if wants_online and mode in {"online", "both"}:
             try:
                 link = await payment_links.create(db, account.tenant_id, None, amount=o.total, currency=o.currency, description=f"Order {o.order_number}",
-                                                  contact_id=contact.id, deal_id=None)
+                                                  contact_id=contact.id, deal_id=None, conversation_id=conv.id, source="inbox")
             except payment_links.LinkError as exc:
                 log.warning("checkout payment link failed for %s: %s", o.order_number, exc)
                 await _say(db, account, conv, contact, "Sorry, online payment isn't available right now. Reply COD to pay cash on delivery, or try again later.")

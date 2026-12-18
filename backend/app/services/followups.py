@@ -28,6 +28,7 @@ from app.models.template import WhatsAppTemplate
 from app.models.tenant import Tenant
 from app.models.whatsapp_account import WhatsAppAccount
 from app.services import templating
+from app.services import entitlements
 from app.services.ai import agent as ai_agent
 from app.services.whatsapp import messaging
 from app.services.whatsapp.templates import TemplateValidationError, build_send_components, render_preview
@@ -176,6 +177,8 @@ def _business(tenant: Tenant) -> str:
 
 async def ai_nudge(db: AsyncSession, tenant: Tenant, conv: Conversation, contact: Contact, instructions: str, attempt: int) -> str:
     """A short follow-up written from the conversation so far. Raises ai_agent.AIUnavailable when AI can't be used."""
+    if not await entitlements.has_feature(db, tenant, "ai_agent"):
+        raise ai_agent.AIUnavailable("AI agent isn't included in this plan")  # run_step then sends the backup text or skips
     conn = ai_agent.connection(tenant)
     await ai_agent._meter(db, tenant, conn.own)  # noqa: SLF001 — same metering as the AI agent's replies
     cfg = ai_agent.get_config(tenant)

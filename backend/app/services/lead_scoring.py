@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.contact import Contact
 from app.models.conversation import Conversation
 from app.models.tenant import Tenant
+from app.services import entitlements
 from app.services.ai import agent as ai_agent
 
 SCORES = ("hot", "warm", "cold")
@@ -48,6 +49,8 @@ async def apply(db: AsyncSession, tenant: Tenant, contact: Contact, score: objec
 
 async def score_contact(db: AsyncSession, tenant: Tenant, contact: Contact) -> dict:
     """Score from the contact's most recent conversation. Raises ai_agent.AIUnavailable / ValueError. Doesn't commit."""
+    if not await entitlements.has_feature(db, tenant, "ai_agent"):
+        raise ai_agent.AIUnavailable("AI agent isn't included in this plan")  # no model call; the dashboard shows this message
     conv = (await db.execute(select(Conversation).where(Conversation.contact_id == contact.id)
                              .order_by(Conversation.last_message_at.desc().nulls_last()).limit(1))).scalar_one_or_none()
     history = await ai_agent._history(db, conv) if conv else []  # noqa: SLF001

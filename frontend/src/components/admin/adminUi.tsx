@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/kit";
 import type { AdminState } from "@/lib/api";
 
-export const PLAN_TONE: Record<string, "gray" | "blue" | "green" | "yellow"> = { trial: "blue", free: "gray", starter: "green", growth: "green", scale: "green", enterprise: "yellow" };
+export const PLAN_TONE: Record<string, "gray" | "blue" | "green" | "yellow"> = { trial: "blue", free: "gray", starter: "green", growth: "green", pro: "green", premium: "green", scale: "green", enterprise: "yellow" };
 
 export const dateOnly = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "—");
 

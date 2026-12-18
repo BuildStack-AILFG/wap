@@ -3,11 +3,11 @@
  * reached. Keep in step with backend/app/services/plan_catalog.py; the platform admin edits the live values in the admin console.
  * Prices are rupees per month, before 18% GST, for each billing period.
  *
- * Commercial model: the free trial is the whole product with tiny outbound-messaging limits and a few advanced features locked. Both paid
- * plans unlock every feature and differ only in volume, so choosing a plan is a question of "how much", never "which features".
+ * Commercial model: the free trial is the whole product with tiny outbound-messaging limits and a few advanced features locked. The four
+ * paid plans (Starter, Pro, Premium, Premium Plus) differ in volume and in how many advanced features they include.
  */
 
-export type PlanId = "starter" | "growth" | "enterprise";
+export type PlanId = "starter" | "growth" | "pro" | "premium";
 export type Period = "monthly" | "yearly";
 
 export const PERIODS: { id: Period; label: string; months: number }[] = [
@@ -31,7 +31,12 @@ export type PlanInfo = {
   limits: Limits;
 };
 
-export type FeatureKey = "ai_agent" | "conversation_analytics" | "campaign_reports" | "sales_reports" | "assignment_rules" | "api_access" | "integrations";
+export type FeatureKey = "ai_agent" | "conversation_analytics" | "campaign_reports" | "sales_reports" | "assignment_rules" | "api_access" | "integrations"
+  | "copilot" | "template_autopilot" | "revenue_autopilot" | "roi_dashboard" | "owner_briefing" | "playbooks" | "outcome_billing";
+
+/** Pro/Premium features. Locked unless the workspace's plan explicitly turns them on (a missing key counts as locked). */
+export const PRO_PREMIUM_FEATURES: readonly FeatureKey[] = ["copilot", "template_autopilot", "revenue_autopilot", "roi_dashboard", "owner_briefing", "playbooks", "outcome_billing"];
+export const isProPremiumFeature = (key: FeatureKey) => (PRO_PREMIUM_FEATURES as readonly string[]).includes(key);
 
 /** What the free trial can and can't do (mirrors the trial row in the database). */
 export type TrialInfo = { days: number; limits: Limits; features: Record<FeatureKey, boolean> };
@@ -44,6 +49,13 @@ export const FEATURE_LABELS: Record<FeatureKey, { label: string; blurb: string }
   assignment_rules: { label: "Auto-assignment rules", blurb: "Route new chats to the right teammate automatically." },
   api_access: { label: "API keys & webhooks", blurb: "Send messages and receive events from your own systems." },
   integrations: { label: "App integrations", blurb: "Shopify, WooCommerce, Razorpay and other event triggers." },
+  copilot: { label: "AI copilot", blurb: "Ask in plain language to run campaigns, templates and settings." },
+  template_autopilot: { label: "Template autopilot", blurb: "AI drafts, submits and fixes rejected templates." },
+  revenue_autopilot: { label: "Revenue autopilot", blurb: "Automatic payment reminders, follow-ups and win-back." },
+  roi_dashboard: { label: "ROI dashboard", blurb: "Revenue attributed to TalkForGrow and the lead-to-paid funnel." },
+  owner_briefing: { label: "Owner briefing", blurb: "A daily summary of your business on WhatsApp." },
+  playbooks: { label: "Industry playbooks", blurb: "One-click setup for your industry." },
+  outcome_billing: { label: "Outcome billing", blurb: "Pay per result instead of a flat monthly fee." },
 };
 
 export const PLANS: PlanInfo[] = [
@@ -56,28 +68,36 @@ export const PLANS: PlanInfo[] = [
   },
   {
     id: "growth",
-    name: "Growth",
+    name: "Pro",
     audience: "For teams that run campaigns and automation every day.",
     perMonth: { monthly: 1299, yearly: 1039 },
     highlight: true,
     limits: { numbers: 3, seats: 8, contacts: 10000, campaign: 10000, flows: 20, ai: 2000, knowledge: 10 },
   },
   {
-    id: "enterprise",
-    name: "Enterprise",
-    audience: "For high-volume sales and support desks with custom needs.",
-    perMonth: null,
-    limits: { numbers: "Unlimited", seats: "Unlimited", contacts: "Unlimited", campaign: "Unlimited", flows: "Unlimited", ai: "Unlimited", knowledge: "Unlimited" },
+    id: "pro",
+    name: "Premium",
+    audience: "For growing teams that want AI copilot, templates on autopilot and a daily owner briefing.",
+    perMonth: { monthly: 2999, yearly: 2399 },
+    limits: { numbers: 5, seats: 15, contacts: 25000, campaign: 25000, flows: 50, ai: 5000, knowledge: 25 },
+  },
+  {
+    id: "premium",
+    name: "Premium Plus",
+    audience: "For businesses that want every feature, including revenue autopilot and pay-per-result billing.",
+    perMonth: { monthly: 4999, yearly: 3999 },
+    limits: { numbers: 10, seats: 30, contacts: 100000, campaign: 100000, flows: 150, ai: 15000, knowledge: 60 },
   },
 ];
 
 export const TRIAL: TrialInfo = {
   days: TRIAL_DAYS,
   limits: { numbers: 1, seats: 3, contacts: 1000, campaign: 20, flows: 5, ai: 200, knowledge: 2 },
-  features: { ai_agent: true, conversation_analytics: false, campaign_reports: false, sales_reports: false, assignment_rules: false, api_access: false, integrations: false },
+  features: { ai_agent: true, conversation_analytics: false, campaign_reports: false, sales_reports: false, assignment_rules: false, api_access: false, integrations: false,
+    copilot: false, template_autopilot: false, revenue_autopilot: false, roi_dashboard: false, owner_briefing: false, playbooks: false, outcome_billing: false },
 };
 
-/** Everything both paid plans and Enterprise include, whatever the volume. */
+/** Included in every plan, from Starter to Premium Plus, whatever the volume. */
 export const EVERY_PLAN = [
   "Shared team inbox with assignment",
   "Auto-replies, chat flows & templates",

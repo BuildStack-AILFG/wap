@@ -127,7 +127,8 @@ async def test_overview_lists_purchasable_plans_with_gst_quotes(ws, rzp):
     q = starter["quotes"]["quarterly"]
     assert q["base"] == 71900 * 3 and q["gst"] == round(q["base"] * 0.18) and q["total"] == q["base"] + q["gst"] and q["months"] == 3
     assert {"free", "trial"}.isdisjoint({p["id"] for p in o["plans"]})
-    assert not next(p for p in o["plans"] if p["id"] == "enterprise")["purchasable"]
+    assert [p["id"] for p in o["plans"]] == ["starter", "growth", "pro", "premium"]  # Enterprise is off the price list now
+    assert all(p["purchasable"] for p in o["plans"])
 
 
 async def test_checkout_needs_billing_details_and_validates_gstin(ws, rzp):
@@ -136,7 +137,7 @@ async def test_checkout_needs_billing_details_and_validates_gstin(ws, rzp):
     assert (await ws.put("/billing/profile", json={**PROFILE, "gstin": "NOTAGSTIN"})).status_code == 422
     ok = await ws.put("/billing/profile", json=PROFILE)
     assert ok.status_code == 200 and ok.json()["state_code"] == "27"  # derived from the GSTIN
-    assert (await ws.post("/billing/checkout", json={"plan_id": "enterprise", "interval": "monthly"})).status_code == 422
+    assert (await ws.post("/billing/checkout", json={"plan_id": "enterprise", "interval": "monthly"})).status_code == 403  # hidden plan
     assert (await ws.post("/billing/checkout", json={"plan_id": "starter", "interval": "weekly"})).status_code == 422
     assert (await ws.post("/billing/checkout", json={"plan_id": "nope", "interval": "monthly"})).status_code == 422
 

@@ -155,7 +155,7 @@ function TaskEditor({ task, members, defaultUser, onClose, onSaved }: { task: Sa
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={saving} onClick={save}>Save task</Button></>}>
       {err && <Alert onClose={() => setErr(null)}>{err}</Alert>}
       <div className="space-y-4">
-        <Field label="What to do"><Input autoFocus placeholder="Call about Growth plan pricing" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
+        <Field label="What to do"><Input autoFocus placeholder="Call about Pro plan pricing" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Type"><Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as TaskKind })}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
           <Field label="Assigned to"><Select value={form.user_id ?? ""} onChange={(e) => setForm({ ...form, user_id: e.target.value || null })}>
