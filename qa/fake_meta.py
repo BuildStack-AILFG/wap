@@ -1,0 +1,57 @@
+"""Local stand-in for the Meta Graph API and the AI provider, used only by the Phase 2C QA stack. Listens on 127.0.0.1:8099 and logs every call.
+Nothing here talks to Meta. Templates are approved as soon as they are submitted, so the QA flow can reach 'pending approval'."""
+import json
+import sys
+import uuid
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+LOG = Path(__file__).with_name("fake_meta.log")
+
+
+class H(BaseHTTPRequestHandler):
+    def _send(self, body: dict, code: int = 200):
+        raw = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _log(self, method: str, body: bytes = b""):
+        with LOG.open("a", encoding="utf-8") as f:
+            f.write(f"{datetime.now(timezone.utc).isoformat()} {method} {self.path} {body[:200].decode('utf-8', 'replace')}\n")
+
+    def do_GET(self):
+        self._log("GET")
+        if "message_templates" in self.path:
+            return self._send({"data": []})
+        return self._send({"id": "qa_phone", "display_phone_number": "+91 90000 00001", "verified_name": "QA Business",
+                           "quality_rating": "GREEN", "messaging_limit": {"tier": "TIER_1K"}, "name_status": "APPROVED"})
+
+    def do_POST(self):
+        n = int(self.headers.get("content-length") or 0)
+        body = self.rfile.read(n)
+        self._log("POST", body)
+        if "/v1/messages" in self.path:  # mocked AI provider (Anthropic shape)
+            if "template" in body.decode("utf-8", "replace").lower():
+                text = json.dumps({"name": "qa_ai_draft", "category": "UTILITY", "language": "en",
+                                   "body": "Hi {{1}}, we are open this Saturday. Reply to book a slot.", "body_examples": ["Asha"], "footer": ""})
+            else:
+                text = "QA mock AI reply: happy to help, would you like to book a slot?"
+            return self._send({"content": [{"type": "text", "text": text}],
+                               "usage": {"input_tokens": 10, "output_tokens": 12}, "stop_reason": "end_turn"})
+        if "message_templates" in self.path:
+            return self._send({"id": f"meta_tpl_{uuid.uuid4().hex[:10]}", "status": "APPROVED", "category": "MARKETING"})
+        if "messages" in self.path:
+            return self._send({"messaging_product": "whatsapp", "messages": [{"id": f"wamid.QA{uuid.uuid4().hex[:16]}"}]})
+        return self._send({"success": True})
+
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == "__main__":
+    print("fake meta on 127.0.0.1:8099", file=sys.stderr)
+    HTTPServer(("127.0.0.1", 8099), H).serve_forever()

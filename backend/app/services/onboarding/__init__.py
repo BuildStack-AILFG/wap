@@ -7,7 +7,11 @@ from __future__ import annotations
 
 FEATURE = "playbooks"
 STAGES = ("website", "suggest", "sample", "items")  # run in this order; each is recorded when done, so a run can resume
-MAX_AI_CALLS_PER_RUN = 3  # hard cap: suggest the industry, draft FAQs, draft policy text
+# Default AI calls per setup run. The live value is the platform setting AI_CALLS_SETTING (see generate.ai_call_cap).
+# What the calls are used for, in order: 1 industry suggestion, 1 batch of FAQ drafts, then one call per
+# "Tell the AI what to change" request. Calls past the cap are skipped and the owner's own answers are used instead.
+MAX_AI_CALLS_PER_RUN = 6
+AI_CALLS_SETTING = "onboarding_ai_calls_per_run"
 SAMPLE_LIMIT = 1500  # most recent inbound + outbound messages
 LOOKBACK_DAYS = 180
 REVIEW_ALWAYS = ("price", "policy")  # these start as needs_review and must be approved before go-live

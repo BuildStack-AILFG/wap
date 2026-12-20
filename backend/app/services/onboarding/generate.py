@@ -1,7 +1,7 @@
 """Smart onboarding generation: a resumable, capped job that drafts items from the owner's inputs and the industry playbook.
 
 A run moves through STAGES one step per scheduler tick. Each finished stage is recorded in inputs["stages_done"], so a restart
-continues where it stopped. AI calls are capped per run (MAX_AI_CALLS_PER_RUN). Price and policy items always start as
+continues where it stopped. AI calls are capped per run (platform setting, default MAX_AI_CALLS_PER_RUN). Price and policy items always start as
 needs_review. Website text and drafts are kept only while the run is generating, then cleared.
 """
 
@@ -22,7 +22,7 @@ from app.models.onboarding import OnboardingItem, OnboardingRun
 from app.models.tenant import Tenant
 from app.services import entitlements, quotas
 from app.services.ai import agent as ai_agent
-from app.services.onboarding import (FEATURE, MAX_AI_CALLS_PER_RUN, REVIEW_ALWAYS, STAGES, OnboardingError)
+from app.services.onboarding import (AI_CALLS_SETTING, FEATURE, MAX_AI_CALLS_PER_RUN, REVIEW_ALWAYS, STAGES, OnboardingError)
 from app.services.onboarding import inputs as inp
 from app.services.playbooks import PLAYBOOKS, get as get_playbook
 
@@ -82,9 +82,18 @@ def _pending_stage(run: OnboardingRun) -> str | None:
     return next((s for s in STAGES if s not in done), None)
 
 
+async def ai_call_cap(db: AsyncSession) -> int:
+    """AI calls allowed per setup run: the platform setting, clamped to 0..50."""
+    value = await entitlements.get_setting(db, AI_CALLS_SETTING, MAX_AI_CALLS_PER_RUN)
+    try:
+        return max(0, min(50, int(value)))
+    except (TypeError, ValueError):
+        return MAX_AI_CALLS_PER_RUN
+
+
 async def _ai_json(db: AsyncSession, tenant: Tenant, run: OnboardingRun, system: str, user: str) -> dict | None:
     """One capped model call. Returns parsed JSON, or None when the cap is reached or no AI is available."""
-    if run.ai_calls_used >= MAX_AI_CALLS_PER_RUN:
+    if run.ai_calls_used >= await ai_call_cap(db):
         return None
     try:
         conn = ai_agent.connection(tenant)

@@ -43,6 +43,15 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+async def _job(name: str, fn, *args) -> int:
+    """Run one scheduler job on its own. A failure is logged and counted as zero, so the jobs after it still run."""
+    try:
+        return await fn(*args)
+    except Exception:  # noqa: BLE001
+        log.exception("scheduler job %s failed", name)
+        return 0
+
+
 async def tick() -> dict[str, int]:
     """One pass over every job. Exposed separately so tests (and an admin endpoint) can run it deterministically."""
     stats = {"broadcasts": 0, "flows": 0, "followups": 0, "lead_sources": 0, "delayed_replies": 0, "accounts": 0, "payment_links": 0, "team_summaries": 0, "owner_briefings": 0}
@@ -62,16 +71,16 @@ async def tick() -> dict[str, int]:
                 log.exception("resuming execution %s failed", ex.id)
                 await db.rollback()
 
-    stats["lead_sources"] = await lead_sources.poll_all(db_session.async_session_factory)
-    stats["followups"] = await followups.run_due(db_session.async_session_factory)
-    stats["delayed_replies"] = await _send_delayed_replies()
-    stats["accounts"] = await _refresh_accounts()
-    stats["payment_links"] = await payment_links.poll_open_links()
-    stats["team_summaries"] = await team_hub.send_daily_summaries(db_session.async_session_factory)
-    stats["owner_briefings"] = await briefing.send_due(db_session.async_session_factory)
-    stats["onboarding_steps"] = await onboarding_generate.run_due(db_session.async_session_factory)
-    await _billing_housekeeping()
-    await _cleanup()
+    stats["lead_sources"] = await _job("lead_sources", lead_sources.poll_all, db_session.async_session_factory)
+    stats["followups"] = await _job("followups", followups.run_due, db_session.async_session_factory)
+    stats["delayed_replies"] = await _job("delayed_replies", _send_delayed_replies)
+    stats["accounts"] = await _job("accounts", _refresh_accounts)
+    stats["payment_links"] = await _job("payment_links", payment_links.poll_open_links)
+    stats["team_summaries"] = await _job("team_summaries", team_hub.send_daily_summaries, db_session.async_session_factory)
+    stats["owner_briefings"] = await _job("owner_briefings", briefing.send_due, db_session.async_session_factory)
+    stats["onboarding_steps"] = await _job("onboarding", onboarding_generate.run_due, db_session.async_session_factory)
+    await _job("billing_housekeeping", _billing_housekeeping)
+    await _job("cleanup", _cleanup)
     return stats
 
 

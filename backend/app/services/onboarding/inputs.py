@@ -25,6 +25,9 @@ FETCH_MAX_REDIRECTS = 3
 TEXT_MAX_CHARS = 6000
 UPLOAD_MAX_BYTES = 200_000
 UPLOAD_MAX_ROWS = 500
+PDF_MAX_BYTES = 2_000_000
+PDF_MAX_PAGES = 10
+PDF_MIN_TEXT_CHARS = 40
 LOGIN_HINTS = ("/login", "/signin", "/sign-in", "/account", "/admin", "/wp-admin", "/auth")
 
 PHONE_RE = re.compile(r"\+?\d[\d\s\-()]{6,}\d")
@@ -157,11 +160,11 @@ async def sample_messages(db: AsyncSession, tenant_id: uuid.UUID, *, consent: bo
 # ---- uploads -------------------------------------------------------------------------------------------------------------
 
 def parse_price_upload(filename: str, data: bytes) -> list[str]:
-    """Price list rows as 'item: price' text. Accepts CSV, and PDF only when a PDF text reader is installed."""
+    """Price list rows as 'item: price' text. CSV (200 KB, 500 rows) or PDF (2 MB, 10 pages, text only)."""
     name = (filename or "").lower()
-    if len(data) > UPLOAD_MAX_BYTES:
-        raise OnboardingError("The price list is too large (200 KB limit).")
     if name.endswith(".csv"):
+        if len(data) > UPLOAD_MAX_BYTES:
+            raise OnboardingError("The price list is too large (200 KB limit).")
         try:
             text = data.decode("utf-8-sig")
         except UnicodeDecodeError as exc:
@@ -177,16 +180,30 @@ def parse_price_upload(filename: str, data: bytes) -> list[str]:
             raise OnboardingError("No rows with an item and a price were found in the CSV.")
         return out
     if name.endswith(".pdf"):
-        if not data.startswith(b"%PDF"):
-            raise OnboardingError("That file is not a valid PDF.")
-        try:
-            import pypdf  # optional: not installed in this build
-        except ImportError as exc:
-            raise OnboardingError("PDF price lists can't be read on this server yet. Please upload a CSV instead.") from exc
-        reader = pypdf.PdfReader(io.BytesIO(data))
-        text = "\n".join((p.extract_text() or "") for p in reader.pages)[:TEXT_MAX_CHARS]
-        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-        if not lines:
-            raise OnboardingError("No text could be read from that PDF.")
-        return lines[:UPLOAD_MAX_ROWS]
+        return _parse_pdf(data)
     raise OnboardingError("Only CSV or PDF files can be uploaded as a price list.")
+
+
+def _parse_pdf(data: bytes) -> list[str]:
+    if len(data) > PDF_MAX_BYTES:
+        raise OnboardingError("The PDF is too large (2 MB limit).")
+    if not data.startswith(b"%PDF"):
+        raise OnboardingError("That file is not a valid PDF.")
+    import pypdf  # pinned in requirements.txt
+    from pypdf.errors import PdfReadError
+    try:
+        reader = pypdf.PdfReader(io.BytesIO(data))
+    except PdfReadError as exc:
+        raise OnboardingError("That PDF could not be opened. Export it again, or upload a CSV instead.") from exc
+    if reader.is_encrypted:
+        raise OnboardingError("Password-protected PDFs can't be read. Remove the password and upload again.")
+    if len(reader.pages) > PDF_MAX_PAGES:
+        raise OnboardingError(f"The PDF has {len(reader.pages)} pages; the limit is {PDF_MAX_PAGES}.")
+    try:
+        text = "\n".join((page.extract_text() or "") for page in reader.pages)[:TEXT_MAX_CHARS]
+    except Exception as exc:  # noqa: BLE001 — a malformed PDF must give a clear message, not a crash
+        raise OnboardingError("The text in that PDF could not be read. Upload a CSV instead.") from exc
+    if len(text.strip()) < PDF_MIN_TEXT_CHARS:
+        raise OnboardingError("No readable text was found. This looks like a scanned PDF; upload a CSV or a PDF with text.")
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    return lines[:UPLOAD_MAX_ROWS]

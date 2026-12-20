@@ -38,6 +38,9 @@ export default function OnboardingPage() {
   const [industry, setIndustry] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [instructions, setInstructions] = useState<Record<string, string>>({});
+  const [intro, setIntro] = useState(false);
+
+  useEffect(() => { setIntro(new URLSearchParams(window.location.search).get("intro") === "1"); }, []);
 
   const load = useCallback(async () => {
     try {
@@ -95,11 +98,14 @@ export default function OnboardingPage() {
   const industries = data.industries ?? [];
   const items = run_?.items ?? [];
   const blocked = run_?.blocked_by_review ?? 0;
-  const canGoLive = !!run_ && run_.status === "ready" && run_.industry_confirmed && blocked === 0 && manager;
+  // Price and policy items must be reviewed only before "Apply everything"; the AI-only go-live is allowed (the server enforces the same rule).
+  const canGoLive = !!run_ && run_.status === "ready" && run_.industry_confirmed && manager;
+  const canApplyAll = canGoLive && blocked === 0;
 
   return (
     <Page>
       <PageHeader icon={<Sparkles size={20} />} title="Set up with AI" subtitle="Review the drafts, then turn them on. Nothing reaches customers without your approval." />
+      {intro && <Alert tone="blue">Your WhatsApp number is connected. Let&apos;s set up your AI agent: answer a few questions, review the drafts, then turn them on. Nothing reaches customers without your approval.</Alert>}
       {!manager && <Alert tone="yellow">Only the workspace owner or an admin can change setup.</Alert>}
 
       {!run_ && manager && (
@@ -117,7 +123,7 @@ export default function OnboardingPage() {
                 <textarea className={TEXT} rows={2} maxLength={600} value={answers[key] ?? ""} onChange={(e) => setAnswers({ ...answers, [key]: e.target.value })} />
               </Field>
             ))}
-            <Field label="Price list (optional, CSV)" hint="Columns: item, price. PDF needs text reading, which this server doesn't have yet.">
+            <Field label="Price list (optional, CSV)" hint="Columns: item, price. PDF: text only, up to 10 pages and 2 MB.">
               <input type="file" accept=".csv,.pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-[13px] text-white/70" />
             </Field>
             <Field label="Industry (optional, AI suggests one)">
@@ -211,11 +217,12 @@ export default function OnboardingPage() {
               {blocked > 0 && <Alert tone="yellow">Review {blocked} price or policy item(s) before you apply everything.</Alert>}
               <div className="flex flex-wrap gap-2">
                 <Button variant="soft" disabled={!canGoLive} loading={busy === "golive"} onClick={() => goLive("agent_only")}>Turn on AI agent only</Button>
-                <Button disabled={!canGoLive} loading={busy === "golive"} onClick={() => goLive("all")}>Apply everything</Button>
+                <Button disabled={!canApplyAll} loading={busy === "golive"} onClick={() => goLive("all")}>Apply everything</Button>
               </div>
               {summary && (
                 <div className="mt-3 space-y-1 text-[13px] text-white/75">
                   <div>Applied: {summary.applied.length}</div>
+                  {summary.faqs_left_for_review > 0 && <div>{summary.faqs_left_for_review} FAQs left for review</div>}
                   {summary.pending_approvals.length > 0 && <div>Waiting for your approval: {summary.pending_approvals.join(", ")}</div>}
                   {summary.waiting.map((w) => <div key={w}>{w}</div>)}
                   {summary.skipped.map((w) => <div key={w}>{w}</div>)}

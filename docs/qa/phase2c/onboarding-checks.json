@@ -1,0 +1,134 @@
+[
+  {
+    "plan": "pro",
+    "name": "home shows 'Set up with AI' card before any run is applied",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "dismissing the card hides it on the spot",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "dismissal survives a reload",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "onboarding shows intro banner when opened with ?intro=1",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "start setup creates a run",
+    "ok": true,
+    "evidence": "Status: readyProgress:"
+  },
+  {
+    "plan": "pro",
+    "name": "background drafting reaches ready or failed (not stuck)",
+    "ok": true,
+    "evidence": "status=ready"
+  },
+  {
+    "plan": "pro",
+    "name": "unreviewed price/policy blocks 'Apply everything'",
+    "ok": true,
+    "evidence": "gateShown=true"
+  },
+  {
+    "plan": "pro",
+    "name": "'Turn on AI agent only' is available as the partial go-live",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "turning a card off marks it Off",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "turning it back on restores it",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "'Tell the AI what to change' gives an answer or a clear error (no silent change)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "home shows 'Set up with AI' card before any run is applied",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "dismissing the card hides it on the spot",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "dismissal survives a reload",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "onboarding shows intro banner when opened with ?intro=1",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "start setup creates a run",
+    "ok": true,
+    "evidence": "Status: readyProgress:"
+  },
+  {
+    "plan": "premium",
+    "name": "background drafting reaches ready or failed (not stuck)",
+    "ok": true,
+    "evidence": "status=ready"
+  },
+  {
+    "plan": "premium",
+    "name": "unreviewed price/policy blocks 'Apply everything'",
+    "ok": true,
+    "evidence": "gateShown=true"
+  },
+  {
+    "plan": "premium",
+    "name": "'Turn on AI agent only' is available as the partial go-live",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "turning a card off marks it Off",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "turning it back on restores it",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "'Tell the AI what to change' gives an answer or a clear error (no silent change)",
+    "ok": true,
+    "evidence": ""
+  }
+]

@@ -844,7 +844,7 @@ export type OnboardingRun = {
   blocked_by_review?: number;
 };
 export type OnboardingCurrent = { run: OnboardingRun | null; industries?: { key: string; title: string }[] };
-export type GoLiveSummary = { ok: boolean; applied: string[]; skipped: string[]; waiting: string[]; failed: string[]; pending_approvals: string[] };
+export type GoLiveSummary = { ok: boolean; applied: string[]; skipped: string[]; waiting: string[]; failed: string[]; pending_approvals: string[]; faqs_left_for_review: number };
 export type NewRun = {
   consent_chat_history: boolean;
   website_url?: string;

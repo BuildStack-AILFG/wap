@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BarChart3, Bot, CheckCircle2, Circle, ClipboardCheck, FileText, Inbox, LayoutGrid, Megaphone, Smartphone, Workflow } from "lucide-react";
+import { ArrowRight, BarChart3, Bot, CheckCircle2, Circle, ClipboardCheck, FileText, Inbox, LayoutGrid, Megaphone, Smartphone, Sparkles, Workflow } from "lucide-react";
 import { ACCENT, accentTint, Card, cx, fmtDuration, Page, Spinner, Stat } from "@/components/ui/kit";
 import { BarChart } from "@/components/ui/charts";
 import { useWorkspace } from "@/components/dashboard/WorkspaceContext";
-import { ai, analytics, broadcasts, contacts, flows, inbox, templates, whatsapp, widgets, type Analytics } from "@/lib/api";
+import { useHasFeature } from "@/components/dashboard/UpgradeGate";
+import { ai, analytics, broadcasts, contacts, flows, inbox, onboarding, templates, whatsapp, widgets, type Analytics, type OnboardingRun } from "@/lib/api";
 
 type Setup = { number: boolean; contact: boolean; template: boolean; campaign: boolean; flow: boolean; ai: boolean; widget: boolean; unread: number };
 
@@ -14,6 +15,20 @@ export default function DashboardHome() {
   const me = useWorkspace();
   const [s, setS] = useState<Setup | null>(null);
   const [a, setA] = useState<Analytics | null>(null);
+  const playbooksOn = useHasFeature("playbooks");
+  const manager = me.role === "owner" || me.role === "admin";
+  const [onb, setOnb] = useState<OnboardingRun | null | undefined>(undefined);
+  const [dismissed, setDismissed] = useState(false);
+  const dismissKey = `tfg.setupCard.dismissed.${me.workspace.id ?? "default"}`;
+
+  useEffect(() => {
+    setDismissed(window.localStorage.getItem(dismissKey) === "1");
+    if (!playbooksOn || !manager) return;
+    onboarding.current().then((r) => setOnb(r.run)).catch(() => setOnb(null));
+  }, [playbooksOn, manager, dismissKey]);
+
+  // Shown until the owner has turned something on (a go-live has been applied), unless dismissed.
+  const showSetupCard = playbooksOn && manager && onb !== undefined && !dismissed && !(onb && onb.last_golive);
 
   useEffect(() => {
     const safe = <T,>(p: Promise<T>, d: T) => p.catch(() => d);
@@ -45,6 +60,13 @@ export default function DashboardHome() {
     <Page>
       <h1 className="text-[22px] font-bold text-white">Hello 👋 Welcome, {name}!</h1>
       <p className="mt-1 text-[14px] text-white/50">{s && doneCount === steps.length ? "You're all set up. Here's how things are going." : "Let's get your WhatsApp Business number automated."}</p>
+
+      {showSetupCard && (
+        <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4">
+          <Link href="/dashboard/onboarding" className="flex items-center gap-3 text-[14px] font-medium text-white"><Sparkles size={18} className="text-sky-300" /> Set up with AI: drafts your agent, FAQs and templates from your business.</Link>
+          <button type="button" onClick={() => { window.localStorage.setItem(dismissKey, "1"); setDismissed(true); }} className="shrink-0 text-[12.5px] text-white/50 hover:text-white">Dismiss</button>
+        </div>
+      )}
 
       {s?.unread ? (
         <Link href="/dashboard/inbox" className="mt-5 flex items-center justify-between rounded-2xl border border-sky-500/30 bg-sky-500/10 px-5 py-4 hover:bg-sky-500/15">

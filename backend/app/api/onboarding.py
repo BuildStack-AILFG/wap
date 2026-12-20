@@ -54,12 +54,12 @@ class GoLiveIn(BaseModel):
     scope: Literal["all", "agent_only"]
 
 
-def _run_out(run: OnboardingRun, items: list[OnboardingItem] | None = None) -> dict:
+def _run_out(run: OnboardingRun, items: list[OnboardingItem] | None = None, cap: int = MAX_AI_CALLS_PER_RUN) -> dict:
     inputs = run.inputs or {}
     out = {"id": str(run.id), "status": run.status, "progress": run.progress, "industry": run.industry,
            "industry_suggested": run.industry_suggested, "industry_confirmed": bool(inputs.get("industry_confirmed")),
            "consent_chat_history": run.consent_chat_history, "consent_at": run.consent_at.isoformat() if run.consent_at else None,
-           "ai_calls_used": run.ai_calls_used, "ai_calls_cap": MAX_AI_CALLS_PER_RUN, "warnings": inputs.get("warnings", []),
+           "ai_calls_used": run.ai_calls_used, "ai_calls_cap": cap, "warnings": inputs.get("warnings", []),
            "error": run.error, "last_golive": inputs.get("last_golive"), "created_at": run.created_at.isoformat()}
     if items is not None:
         out["items"] = [_item_out(i) for i in items]
@@ -94,10 +94,12 @@ def _err(exc: OnboardingError) -> HTTPException:
 async def current(ctx: Ctx = Depends(require_manager), db: AsyncSession = Depends(get_db)) -> dict:
     run = (await db.execute(select(OnboardingRun).where(OnboardingRun.tenant_id == ctx.tenant_id)
                             .order_by(OnboardingRun.created_at.desc()).limit(1))).scalar_one_or_none()
+    # The industry list is always returned: the owner needs it to confirm the industry while a run is in progress too.
+    industries = [{"key": k, "title": v["title"]} for k, v in PLAYBOOKS.items()]
     if run is None:
-        return {"run": None, "industries": [{"key": k, "title": v["title"]} for k, v in PLAYBOOKS.items()]}
+        return {"run": None, "industries": industries}
     items = (await db.execute(select(OnboardingItem).where(OnboardingItem.run_id == run.id).order_by(OnboardingItem.type))).scalars().all()
-    return {"run": _run_out(run, list(items))}
+    return {"run": _run_out(run, list(items), await generate.ai_call_cap(db)), "industries": industries}
 
 
 @router.post("/runs", status_code=201)
@@ -119,7 +121,7 @@ async def start(body: RunIn, ctx: Ctx = Depends(require_manager), db: AsyncSessi
     except OnboardingError as exc:
         raise _err(exc)
     await db.commit()
-    return _run_out(run)
+    return _run_out(run, None, await generate.ai_call_cap(db))
 
 
 @router.post("/runs/{run_id}/industry")

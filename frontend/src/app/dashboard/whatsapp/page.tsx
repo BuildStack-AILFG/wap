@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, ExternalLink, Facebook, KeyRound, RefreshCw, Send, Smartphone, Unplug } from "lucide-react";
 import { ACCENT, accentTint, Alert, Badge, Button, Card, CopyField, Field, Input, Modal, PageHeader, Page, Spinner, statusTone, timeAgo, useUi } from "@/components/ui/kit";
 import { errorMessage, whatsapp, type WaAccount, type WaConfig } from "@/lib/api";
 import EmbeddedSignupPreview from "@/components/dashboard/EmbeddedSignupPreview";
+import { useHasFeature } from "@/components/dashboard/UpgradeGate";
 
 declare global {
   interface Window {
@@ -34,6 +36,10 @@ function loadFacebookSdk(appId: string, version: string): Promise<void> {
 }
 
 export default function WhatsAppPage() {
+  const router = useRouter();
+  const playbooksOn = useHasFeature("playbooks");
+  // Only workspaces with the playbooks feature are taken to setup; everyone else stays where they were.
+  const afterConnect = () => { if (playbooksOn) router.push("/dashboard/onboarding?intro=1"); };
   const { toast, confirm } = useUi();
   const [accounts, setAccounts] = useState<WaAccount[] | null>(null);
   const [config, setConfig] = useState<WaConfig | null>(null);
@@ -106,6 +112,7 @@ export default function WhatsAppPage() {
       const acct = await whatsapp.connectEmbedded({ code, waba_id: sessionInfo.waba_id, phone_number_id: sessionInfo.phone_number_id, coexistence: finished });
       setWarnings(acct.warnings ?? []);
       toast("WhatsApp number connected");
+      afterConnect();
       await load();
     } catch (e) {
       setError(errorMessage(e, e instanceof Error ? e.message : undefined));
@@ -201,7 +208,7 @@ export default function WhatsAppPage() {
 
       {fbPreview && <EmbeddedSignupPreview onClose={() => setFbPreview(false)} onManual={() => { setFbPreview(false); setShowManual(true); }} />}
       <ManualModal open={showManual} onClose={() => setShowManual(false)} secretRequired={config.app_secret_required}
-        onDone={(a) => { setWarnings(a.warnings ?? []); setShowManual(false); toast("WhatsApp number connected"); void load(); }} />
+        onDone={(a) => { setWarnings(a.warnings ?? []); setShowManual(false); toast("WhatsApp number connected"); afterConnect(); void load(); }} />
       <TestModal account={testFor} onClose={() => setTestFor(null)} />
       <TokenModal account={tokenFor} onClose={() => setTokenFor(null)} onDone={() => { setTokenFor(null); toast("Credentials updated"); void load(); }} />
     </Page>

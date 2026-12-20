@@ -1,0 +1,56 @@
+[
+  {
+    "plan": "pro",
+    "name": "run is ready before go-live",
+    "ok": true,
+    "evidence": "status=ready"
+  },
+  {
+    "plan": "pro",
+    "name": "AI-only go-live completes",
+    "ok": true,
+    "evidence": "Applied: 1"
+  },
+  {
+    "plan": "pro",
+    "name": "home 'Set up with AI' card hidden after go-live",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "price and policy fields accept a review (fields not yet applied are editable)",
+    "ok": true,
+    "evidence": "filled=2"
+  },
+  {
+    "plan": "premium",
+    "name": "run is ready before go-live",
+    "ok": true,
+    "evidence": "status=ready"
+  },
+  {
+    "plan": "premium",
+    "name": "Apply everything completes after review",
+    "ok": true,
+    "evidence": "Applied: 8"
+  },
+  {
+    "plan": "premium",
+    "name": "summary says how many FAQs were left as drafts",
+    "ok": true,
+    "evidence": "4 FAQs left for review"
+  },
+  {
+    "plan": "premium",
+    "name": "first campaign is created as pending approval (or waits on its template)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "home 'Set up with AI' card hidden after go-live",
+    "ok": true,
+    "evidence": ""
+  }
+]

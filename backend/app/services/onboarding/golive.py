@@ -15,7 +15,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.models.onboarding import OnboardingItem, OnboardingRun
 from app.models.template import WhatsAppTemplate
 from app.models.tenant import Tenant
-from app.services import template_autopilot
+from app.services import quotas, template_autopilot
 from app.services.onboarding import REVIEW_ALWAYS, OnboardingError
 from app.services.playbooks import resolve_rules
 from app.services.tools.core import Actor, execute
@@ -55,7 +55,17 @@ async def apply(db: AsyncSession, tenant: Tenant, actor: Actor, run: OnboardingR
     wanted = {"agent_settings"} if scope == "agent_only" else set(ORDER)
     todo = sorted((i for i in items if i.type in wanted and i.status not in {"applied", "disabled", "wont_fit", "needs_review"}),
                   key=lambda i: ORDER.index(i.type))
-    summary: dict = {"applied": [], "skipped": [], "waiting": [], "failed": [], "pending_approvals": []}
+    summary: dict = {"applied": [], "skipped": [], "waiting": [], "failed": [], "pending_approvals": [], "faqs_left_for_review": 0}
+    if scope == "all":  # FAQs still under review stay as drafts; they are counted, not applied
+        summary["faqs_left_for_review"] = sum(1 for i in items if i.type == "faq" and i.status == "needs_review")
+    # Template limit known to the code (plan quota "max_templates"). Templates over the room left are "won't fit".
+    template_limit = (await quotas.quotas_for(db, tenant.id)).get("max_templates")
+    template_room = None
+    if template_limit is not None:
+        from sqlalchemy import func as _func
+        from app.models.template import WhatsAppTemplate as _T
+        existing = (await db.execute(select(_func.count()).select_from(_T).where(_T.tenant_id == tenant.id, _T.is_deleted.is_(False)))).scalar_one()
+        template_room = max(0, int(template_limit) - existing)
     segment_ids = {i.payload.get("name"): (i.applied_ref or {}).get("segment_id") for i in items if i.type == "segment" and i.applied_ref}
 
     for item in todo:
@@ -84,13 +94,21 @@ async def apply(db: AsyncSession, tenant: Tenant, actor: Actor, run: OnboardingR
                 "name": item.payload["name"], "texts": item.payload.get("texts", []), "trigger": item.payload.get("trigger", "incoming_message")})
             await _outcome(db, item, res, {"flow_id": (res.data or {}).get("flow_id")}, now, summary, label)
         elif item.type == "template":
+            if template_room is not None and (item.applied_ref or {}).get("template_id") is None:
+                if template_room <= 0:
+                    await _mark(db, item, "wont_fit", None, now)
+                    item.why = "Won't fit your plan: template limit reached."
+                    await db.commit()
+                    summary["skipped"].append(f"{label}: won't fit your plan")
+                    continue
+                template_room -= 1
             await _template(db, tenant, actor, item, now, summary, label)
         elif item.type == "first_campaign":
             await _campaign(db, tenant, actor, item, now, summary, label, segment_ids)
-    if scope == "all":
-        run.inputs = {**(run.inputs or {}), "last_golive": {"at": now.isoformat(), "applied": len(summary["applied"])}}
-        flag_modified(run, "inputs")
-        await db.commit()
+    # Recorded for every scope, so the dashboard card knows the owner has turned something on.
+    run.inputs = {**(run.inputs or {}), "last_golive": {"at": now.isoformat(), "scope": scope, "applied": len(summary["applied"])}}
+    flag_modified(run, "inputs")
+    await db.commit()
     return summary
 
 
