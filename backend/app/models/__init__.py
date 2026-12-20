@@ -10,6 +10,7 @@ from app.models.conversation import Conversation, Message
 from app.models.custom_reply import CustomReply
 from app.models.followup import FollowupEnrollment, FollowupSequence
 from app.models.integration import ApiKey, Integration, OutboundWebhook
+from app.models.onboarding import OnboardingItem, OnboardingRun
 from app.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.models.pipeline import Deal, DealActivity, PipelineStage
 from app.models.plan import Plan
@@ -28,6 +29,8 @@ from app.models.widget import Widget
 __all__ = [
     "AiActionLog",
     "AiPendingAction",
+    "OnboardingItem",
+    "OnboardingRun",
     "ApiKey",
     "AutomationExecution",
     "AutomationFlow",

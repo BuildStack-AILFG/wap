@@ -151,6 +151,54 @@ def _no_ai_typing_delay(monkeypatch):
     return paused
 
 
+# ---- one place for "now" -----------------------------------------------------------------------------------------------------
+# Tests must not depend on the real calendar date. FROZEN_NOW is a Friday 10:00 in Asia/Kolkata (04:30 UTC). Use the
+# `frozen_clock` fixture; it replaces `datetime` in every module that reads the clock. Add a module here if it starts to.
+from datetime import datetime as _datetime, timezone as _timezone  # noqa: E402
+
+FROZEN_NOW = _datetime(2026, 12, 18, 4, 30, tzinfo=_timezone.utc)
+FROZEN_MODULES = ("app.api.analytics", "app.services.briefing", "app.services.template_autopilot", "app.services.tools.core",
+                  "app.services.team_hub", "app.services.roi", "app.services.broadcasts")
+
+
+class _FrozenDatetime(_datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return FROZEN_NOW.astimezone(tz) if tz else FROZEN_NOW.replace(tzinfo=None)
+
+    @classmethod
+    def utcnow(cls):
+        return FROZEN_NOW.replace(tzinfo=None)
+
+
+@pytest.fixture
+def frozen_clock(monkeypatch):
+    import importlib
+    for name in FROZEN_MODULES:
+        monkeypatch.setattr(importlib.import_module(name), "datetime", _FrozenDatetime)
+    return FROZEN_NOW
+
+
+# ---- background work never leaks into the next test ----------------------------------------------------------------------------
+@pytest_asyncio.fixture(autouse=True)
+async def _finish_background_work():
+    """Broadcast send loops and webhook deliveries run as background tasks. A task left running by one test writes into the
+    shared fake Meta log during the next test (this made test_followup_ai_step_runs_on_starter fail intermittently). Wait for
+    them to finish before each test ends."""
+    yield
+    from app.services import broadcasts as _broadcasts
+    from app.services import outbound_webhooks as _webhooks
+    await _broadcasts.drain()
+    await _webhooks.drain()
+    # Team-hub daily summaries are on by default and run on the real clock for every tenant. Turn them off for all tenants
+    # after each test, so a later test's scheduler tick never sends a summary left behind by an earlier one.
+    from sqlalchemy import text as _text
+    from app.db import session as _session
+    async with _session.async_session_factory() as db:
+        await db.execute(_text('''UPDATE tenants SET settings = (COALESCE(settings::jsonb, '{}'::jsonb) || '{"team_hub": {"daily_summary": false}}'::jsonb)::json'''))
+        await db.commit()
+
+
 @pytest.fixture(autouse=True)
 def _reset(meta):
     ratelimit.reset()

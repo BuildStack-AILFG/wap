@@ -20,7 +20,7 @@ from app.services import broadcasts
 from app.services import template_autopilot as ta
 from app.services.ai import agent as ai_agent
 from app.services.tools import Actor, approve, execute, mask_args, reject
-from tests.conftest import db_session
+from tests.conftest import FROZEN_NOW, db_session
 from tests.test_automation import _enable_ai
 from tests.test_plans_admin import set_plan  # noqa: F401
 
@@ -151,7 +151,7 @@ async def test_reject_and_expired_approvals_never_run(wsa, monkeypatch):
     expired = await _run_as(wsa, "send_broadcast", {"broadcast_id": bid})
     async with await db_session() as db:
         row = await db.get(AiPendingAction, expired.approval_id)
-        row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        row.expires_at = FROZEN_NOW - timedelta(minutes=1)
         await db.commit()
         tenant = await db.get(Tenant, uuid.UUID(wsa.tenant_id))
         res = await approve(db, tenant, expired.approval_id, Actor("user", None, "owner"))
@@ -326,7 +326,7 @@ async def test_attempt_cap_stops_after_two_fixes(wsa, meta, monkeypatch):
 async def test_daily_cap_stops_all_fixes_for_the_day(wsa, meta, monkeypatch):
     await set_plan(wsa, "premium")
     await _enable_ai(wsa)
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = FROZEN_NOW.date().isoformat()
     async with await db_session() as db:
         tenant = await db.get(Tenant, uuid.UUID(wsa.tenant_id))
         tenant.settings = {**(tenant.settings or {}), "template_autopilot": {"mode": "auto", "day": today, "today": ta.MAX_PER_TENANT_PER_DAY}}
@@ -344,3 +344,9 @@ async def test_log_never_stores_the_ai_key(wsa, monkeypatch):
     await _rejected(wsa, "order_update")
     text = json.dumps((await wsa.get("/ai-actions/log")).json())
     assert "sk-ant-test-key" not in text
+
+
+@pytest.fixture(autouse=True)
+def _frozen_clock(frozen_clock):
+    """Every test in this file runs at the shared frozen time (tests/conftest.py FROZEN_NOW)."""
+    yield

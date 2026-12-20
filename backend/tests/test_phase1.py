@@ -32,12 +32,6 @@ PLATFORM_ID = "PLAT123"
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def live_now() -> datetime:
-    """Today at 10:00 in Asia/Kolkata, in UTC. The notice is shown for today and yesterday by the real clock, so tests that check it need a real "today"."""
-    from zoneinfo import ZoneInfo
-    return datetime.now(ZoneInfo("Asia/Kolkata")).replace(hour=10, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
-
-
 def utc(day: int, hour: int, minute: int = 0, month: int = 12) -> datetime:
     return datetime(2026, month, day, hour, minute, tzinfo=timezone.utc)
 
@@ -236,7 +230,7 @@ async def test_nothing_is_sent_before_the_send_hour(ws, platform, meta):
 
 
 async def test_missing_platform_sender_shows_a_notice_and_uses_no_other_channel(ws, monkeypatch, meta):
-    live = live_now()
+    live = NOW
     await set_plan(ws, "pro")
     await _briefing_on(ws)
     monkeypatch.setattr(get_settings(), "platform_wa_phone_number_id", "")
@@ -259,7 +253,7 @@ async def test_unapproved_template_does_not_send(ws, platform, monkeypatch, meta
 
 
 async def test_failed_send_gets_one_same_day_retry_then_stops(ws, platform, meta):
-    live = live_now()
+    live = NOW
     await set_plan(ws, "pro")
     await _briefing_on(ws)
     for _ in range(3):
@@ -501,3 +495,9 @@ async def test_platform_webhook_still_rejects_unsigned_requests(ws, platform, ap
     r = await _post_platform(app_client, monkeypatch, _platform_payload(PLATFORM_ID, OWNER_DIGITS, "STOP"), signature="sha256=forged")
     assert r.status_code == 401
     assert (await _tenant_settings(ws))["enabled"] is True
+
+
+@pytest.fixture(autouse=True)
+def _frozen_clock(frozen_clock):
+    """Every test in this file runs at the shared frozen time (tests/conftest.py FROZEN_NOW)."""
+    yield

@@ -815,3 +815,54 @@ export const autopilot = {
   draft: (b: { goal: string; language: "en" | "hi" | "hinglish"; category_hint?: "MARKETING" | "UTILITY" }) =>
     request<AiResult>("/templates/autopilot/draft", { method: "POST", body: b }),
 };
+
+// ---- smart onboarding (Phase 2B) -------------------------------------------------------------------------------------------------
+export type OnboardingItem = {
+  id: string;
+  type: "faq" | "price" | "policy" | "agent_settings" | "template" | "automation" | "segment" | "first_campaign";
+  payload: Record<string, unknown>;
+  status: "needs_review" | "ready" | "edited" | "disabled" | "applied" | "wont_fit";
+  why: string;
+  version: number;
+  applied_ref: Record<string, unknown> | null;
+  proposed: Record<string, unknown> | null;
+};
+export type OnboardingRun = {
+  id: string;
+  status: "queued" | "running" | "ready" | "failed" | "cancelled";
+  progress: number;
+  industry: string | null;
+  industry_suggested: string | null;
+  industry_confirmed: boolean;
+  consent_chat_history: boolean;
+  ai_calls_used: number;
+  ai_calls_cap: number;
+  warnings: string[];
+  error: string | null;
+  last_golive: { at: string; applied: number } | null;
+  items?: OnboardingItem[];
+  blocked_by_review?: number;
+};
+export type OnboardingCurrent = { run: OnboardingRun | null; industries?: { key: string; title: string }[] };
+export type GoLiveSummary = { ok: boolean; applied: string[]; skipped: string[]; waiting: string[]; failed: string[]; pending_approvals: string[] };
+export type NewRun = {
+  consent_chat_history: boolean;
+  website_url?: string;
+  answers: Record<string, string>;
+  industry?: string;
+  upload?: { filename: string; content_base64: string };
+};
+
+export const onboarding = {
+  current: () => request<OnboardingCurrent>("/onboarding/current"),
+  start: (body: NewRun) => request<OnboardingRun>("/onboarding/runs", { method: "POST", body }),
+  confirmIndustry: (runId: string, industry: string) => request<{ ok: boolean }>(`/onboarding/runs/${runId}/industry`, { method: "POST", body: { industry } }),
+  retry: (runId: string) => request<{ ok: boolean }>(`/onboarding/runs/${runId}/retry`, { method: "POST" }),
+  edit: (itemId: string, payload: Record<string, unknown>) => request<OnboardingItem>(`/onboarding/items/${itemId}`, { method: "PATCH", body: { payload } }),
+  setStatus: (itemId: string, status: "disabled" | "ready") => request<OnboardingItem>(`/onboarding/items/${itemId}`, { method: "PATCH", body: { status } }),
+  regenerate: (itemId: string) => request<OnboardingItem>(`/onboarding/items/${itemId}/regenerate`, { method: "POST" }),
+  propose: (itemId: string, instruction: string) => request<OnboardingItem>(`/onboarding/items/${itemId}/change`, { method: "POST", body: { instruction } }),
+  accept: (itemId: string) => request<OnboardingItem>(`/onboarding/items/${itemId}/accept`, { method: "POST" }),
+  discard: (itemId: string) => request<OnboardingItem>(`/onboarding/items/${itemId}/discard`, { method: "POST" }),
+  goLive: (runId: string, scope: "all" | "agent_only") => request<GoLiveSummary>(`/onboarding/runs/${runId}/go-live`, { method: "POST", body: { scope } }),
+};

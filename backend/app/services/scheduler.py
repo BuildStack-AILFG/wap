@@ -19,6 +19,7 @@ from app.models.tenant import Tenant
 from app.models.webhook import WebhookIngress
 from app.models.whatsapp_account import WhatsAppAccount
 from app.services import billing, broadcasts, briefing, followups, lead_sources, payment_links, team_hub
+from app.services.onboarding import generate as onboarding_generate
 from app.services.automation import dispatcher, flow_engine
 from app.services.whatsapp import accounts as wa_accounts
 from app.services.whatsapp import messaging
@@ -68,6 +69,7 @@ async def tick() -> dict[str, int]:
     stats["payment_links"] = await payment_links.poll_open_links()
     stats["team_summaries"] = await team_hub.send_daily_summaries(db_session.async_session_factory)
     stats["owner_briefings"] = await briefing.send_due(db_session.async_session_factory)
+    stats["onboarding_steps"] = await onboarding_generate.run_due(db_session.async_session_factory)
     await _billing_housekeeping()
     await _cleanup()
     return stats
