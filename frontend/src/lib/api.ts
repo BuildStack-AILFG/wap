@@ -795,3 +795,23 @@ export const briefing = {
   save: (b: { enabled: boolean; send_hour: number; owner_phone: string | null; owner_name: string | null; owner_opt_in: boolean }) =>
     request<BriefingSettings>("/briefing/settings", { method: "PUT", body: b }),
 };
+
+// ---- Phase 2A: AI tools layer and template autopilot ----
+export type AiPending = { id: string; tool: string; summary: string; estimated_cost: string | null; created_at: string | null; expires_at: string };
+export type AiLogRow = { id: string; actor_type: string; tool: string; args: Record<string, unknown>; status: string; error_code: string | null; approval_id: string | null; created_at: string };
+export type AiResult = { ok: boolean; status: string; message: string | null; error_code: string | null; data: Record<string, unknown>; approval_id: string | null };
+export type AutopilotSettings = { mode: "ask" | "auto"; max_attempts_per_template: number; max_per_day: number; used_today: number };
+
+export const aiActions = {
+  pending: () => request<{ items: AiPending[] }>("/ai-actions/pending"),
+  approve: (id: string) => request<AiResult>(`/ai-actions/${id}/approve`, { method: "POST" }),
+  reject: (id: string) => request<AiResult>(`/ai-actions/${id}/reject`, { method: "POST" }),
+  log: () => request<{ items: AiLogRow[] }>("/ai-actions/log"),
+};
+
+export const autopilot = {
+  settings: () => request<AutopilotSettings>("/templates/autopilot/settings"),
+  save: (mode: "ask" | "auto") => request<{ mode: string }>("/templates/autopilot/settings", { method: "PUT", body: { mode } }),
+  draft: (b: { goal: string; language: "en" | "hi" | "hinglish"; category_hint?: "MARKETING" | "UTILITY" }) =>
+    request<AiResult>("/templates/autopilot/draft", { method: "POST", body: b }),
+};

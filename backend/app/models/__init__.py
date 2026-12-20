@@ -1,3 +1,4 @@
+from app.models.ai_action import AiActionLog, AiPendingAction
 from app.models.automation_execution import AutomationExecution
 from app.models.automation_flow import AutomationFlow
 from app.models.billing import Payment, PaymentLink
@@ -25,6 +26,8 @@ from app.models.whatsapp_account import WhatsAppAccount
 from app.models.widget import Widget
 
 __all__ = [
+    "AiActionLog",
+    "AiPendingAction",
     "ApiKey",
     "AutomationExecution",
     "AutomationFlow",

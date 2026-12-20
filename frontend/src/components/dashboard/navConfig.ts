@@ -99,6 +99,7 @@ export const NAV_GROUPS: NavGroup[] = [
           { id: "pipeline", label: "Pipeline", href: "/dashboard/pipeline", icon: Handshake },
           { id: "sales-reports", label: "Sales Reports", href: "/dashboard/sales-reports", icon: TrendingUp },
           { id: "roi", label: "ROI", href: "/dashboard/roi", icon: LineChart },
+          { id: "ai-actions", label: "AI actions", href: "/dashboard/ai-actions", icon: Bot },
         ],
       },
     ],

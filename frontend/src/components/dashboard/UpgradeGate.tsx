@@ -15,6 +15,7 @@ const ROUTE_FEATURES: [string, FeatureKey][] = [
   ["/dashboard/assignment-rules", "assignment_rules"],
   ["/dashboard/integrations", "integrations"],
   ["/dashboard/ai-agent", "ai_agent"],
+  ["/dashboard/ai-actions", "template_autopilot"],
   ["/dashboard/roi", "roi_dashboard"],
 ];
 

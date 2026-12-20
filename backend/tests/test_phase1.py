@@ -32,6 +32,12 @@ PLATFORM_ID = "PLAT123"
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def live_now() -> datetime:
+    """Today at 10:00 in Asia/Kolkata, in UTC. The notice is shown for today and yesterday by the real clock, so tests that check it need a real "today"."""
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo("Asia/Kolkata")).replace(hour=10, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+
+
 def utc(day: int, hour: int, minute: int = 0, month: int = 12) -> datetime:
     return datetime(2026, month, day, hour, minute, tzinfo=timezone.utc)
 
@@ -230,10 +236,11 @@ async def test_nothing_is_sent_before_the_send_hour(ws, platform, meta):
 
 
 async def test_missing_platform_sender_shows_a_notice_and_uses_no_other_channel(ws, monkeypatch, meta):
+    live = live_now()
     await set_plan(ws, "pro")
     await _briefing_on(ws)
     monkeypatch.setattr(get_settings(), "platform_wa_phone_number_id", "")
-    assert await _run(ws) == 0
+    assert await _run(ws, live) == 0
     assert _template_sends(meta) == []
     st = await _tenant_settings(ws)
     assert st["status"] == "failed" and "platform WhatsApp sender" in st["reason"]
@@ -252,13 +259,14 @@ async def test_unapproved_template_does_not_send(ws, platform, monkeypatch, meta
 
 
 async def test_failed_send_gets_one_same_day_retry_then_stops(ws, platform, meta):
+    live = live_now()
     await set_plan(ws, "pro")
     await _briefing_on(ws)
     for _ in range(3):
         meta.fail_next(400, 131047, "Re-engagement message")
-    assert await _run(ws) == 0  # attempt 1 fails
-    assert await _run(ws, NOW + timedelta(minutes=31)) == 0  # attempt 2 (the one retry) fails
-    assert await _run(ws, NOW + timedelta(hours=2)) == 0  # no third attempt that day
+    assert await _run(ws, live) == 0  # attempt 1 fails
+    assert await _run(ws, live + timedelta(minutes=31)) == 0  # attempt 2 (the one retry) fails
+    assert await _run(ws, live + timedelta(hours=2)) == 0  # no third attempt that day
     assert len([c for c in meta.calls if c["path"].endswith("/messages")]) == 2
     st = await _tenant_settings(ws)
     assert st["status"] == "failed" and st["attempts"] == 2 and "refused" in st["reason"]

@@ -29,6 +29,9 @@ from app.services.whatsapp.templates import STATUS_MAP
 
 log = logging.getLogger(__name__)
 
+logger = logging.getLogger(__name__)
+
+
 OPT_OUT_WORDS = {"stop", "unsubscribe", "stop all", "opt out", "optout", "cancel subscription"}
 OPT_IN_WORDS = {"start", "subscribe", "unstop", "opt in", "optin"}
 _STATUS_RANK = {"queued": 0, "sent": 1, "delivered": 2, "read": 3}
@@ -347,6 +350,16 @@ async def recount_broadcast(db: AsyncSession, broadcast_id: uuid.UUID) -> None:
     await db.execute(update(Broadcast).where(Broadcast.id == broadcast_id).values(sent=row[0], delivered=row[1], read=row[2], failed=row[3], replied=row[4]))
 
 
+async def _autopilot_after_rejection(db: AsyncSession, tenant_id: uuid.UUID, template_id: uuid.UUID) -> None:
+    """Template autopilot never breaks the status webhook: any failure is logged and the webhook still succeeds."""
+    from app.services import template_autopilot  # local import: avoids a cycle through the tools layer
+    try:
+        await template_autopilot.on_rejected(db, tenant_id, template_id)
+    except Exception:
+        logger.exception("template autopilot failed for %s", template_id)
+        await db.rollback()
+
+
 async def _handle_template_status(db: AsyncSession, value: dict, waba_id: str, hint: WhatsAppAccount | None, result: IngestResult) -> None:
     account = await _account_for_waba(db, waba_id, hint)
     if account is None:
@@ -368,6 +381,8 @@ async def _handle_template_status(db: AsyncSession, value: dict, waba_id: str, h
     await db.commit()
     result.other += 1
     await outbound_webhooks.emit(account.tenant_id, "template_status_update", {"name": name, "language": lang, "status": tpl.status, "reason": tpl.meta_rejection_reason})
+    if event == "REJECTED" and tpl.status == "rejected":
+        await _autopilot_after_rejection(db, account.tenant_id, tpl.id)  # no-op unless the plan has template_autopilot
 
 
 async def _handle_quality(db: AsyncSession, value: dict, waba_id: str, hint: WhatsAppAccount | None, result: IngestResult) -> None:
