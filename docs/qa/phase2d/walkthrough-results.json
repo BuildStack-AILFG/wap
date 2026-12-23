@@ -1,0 +1,367 @@
+{
+  "free": {
+    "login": "ok",
+    "pages": {
+      "dashboard": {
+        "url": "/dashboard",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/02-dashboard.png"
+      },
+      "inbox": {
+        "url": "/dashboard/inbox",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/03-inbox.png"
+      },
+      "contacts": {
+        "url": "/dashboard/contacts",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/04-contacts.png"
+      },
+      "broadcasts": {
+        "url": "/dashboard/broadcasts",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/05-broadcasts.png"
+      },
+      "templates": {
+        "url": "/dashboard/templates",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/06-templates.png"
+      },
+      "flow-builder": {
+        "url": "/dashboard/flow-builder",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/07-flow-builder.png"
+      },
+      "roi": {
+        "url": "/dashboard/roi",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/08-roi.png"
+      },
+      "settings-briefing": {
+        "url": "/dashboard/settings?tab=briefing",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/09-settings-briefing.png"
+      },
+      "ai-actions": {
+        "url": "/dashboard/ai-actions",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/10-ai-actions.png"
+      },
+      "onboarding": {
+        "url": "/dashboard/onboarding",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/11-onboarding.png"
+      },
+      "whatsapp": {
+        "url": "/dashboard/whatsapp",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/free/12-whatsapp.png"
+      }
+    },
+    "consoleErrors": [],
+    "api402": []
+  },
+  "starter": {
+    "login": "ok",
+    "pages": {
+      "dashboard": {
+        "url": "/dashboard",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/02-dashboard.png"
+      },
+      "inbox": {
+        "url": "/dashboard/inbox",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/03-inbox.png"
+      },
+      "contacts": {
+        "url": "/dashboard/contacts",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/04-contacts.png"
+      },
+      "broadcasts": {
+        "url": "/dashboard/broadcasts",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/05-broadcasts.png"
+      },
+      "templates": {
+        "url": "/dashboard/templates",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/06-templates.png"
+      },
+      "flow-builder": {
+        "url": "/dashboard/flow-builder",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/07-flow-builder.png"
+      },
+      "roi": {
+        "url": "/dashboard/roi",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/08-roi.png"
+      },
+      "settings-briefing": {
+        "url": "/dashboard/settings?tab=briefing",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/09-settings-briefing.png"
+      },
+      "ai-actions": {
+        "url": "/dashboard/ai-actions",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/10-ai-actions.png"
+      },
+      "onboarding": {
+        "url": "/dashboard/onboarding",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/11-onboarding.png"
+      },
+      "whatsapp": {
+        "url": "/dashboard/whatsapp",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/starter/12-whatsapp.png"
+      }
+    },
+    "consoleErrors": [],
+    "api402": []
+  },
+  "growth": {
+    "login": "ok",
+    "pages": {
+      "dashboard": {
+        "url": "/dashboard",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/02-dashboard.png"
+      },
+      "inbox": {
+        "url": "/dashboard/inbox",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/03-inbox.png"
+      },
+      "contacts": {
+        "url": "/dashboard/contacts",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/04-contacts.png"
+      },
+      "broadcasts": {
+        "url": "/dashboard/broadcasts",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/05-broadcasts.png"
+      },
+      "templates": {
+        "url": "/dashboard/templates",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/06-templates.png"
+      },
+      "flow-builder": {
+        "url": "/dashboard/flow-builder",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/07-flow-builder.png"
+      },
+      "roi": {
+        "url": "/dashboard/roi",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/08-roi.png"
+      },
+      "settings-briefing": {
+        "url": "/dashboard/settings?tab=briefing",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/09-settings-briefing.png"
+      },
+      "ai-actions": {
+        "url": "/dashboard/ai-actions",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/10-ai-actions.png"
+      },
+      "onboarding": {
+        "url": "/dashboard/onboarding",
+        "gated": true,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/11-onboarding.png"
+      },
+      "whatsapp": {
+        "url": "/dashboard/whatsapp",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/growth/12-whatsapp.png"
+      }
+    },
+    "consoleErrors": [],
+    "api402": []
+  },
+  "pro": {
+    "login": "ok",
+    "pages": {
+      "dashboard": {
+        "url": "/dashboard",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/02-dashboard.png"
+      },
+      "inbox": {
+        "url": "/dashboard/inbox",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/03-inbox.png"
+      },
+      "contacts": {
+        "url": "/dashboard/contacts",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/04-contacts.png"
+      },
+      "broadcasts": {
+        "url": "/dashboard/broadcasts",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/05-broadcasts.png"
+      },
+      "templates": {
+        "url": "/dashboard/templates",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/06-templates.png"
+      },
+      "flow-builder": {
+        "url": "/dashboard/flow-builder",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/07-flow-builder.png"
+      },
+      "roi": {
+        "url": "/dashboard/roi",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/08-roi.png"
+      },
+      "settings-briefing": {
+        "url": "/dashboard/settings?tab=briefing",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/09-settings-briefing.png"
+      },
+      "ai-actions": {
+        "url": "/dashboard/ai-actions",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/10-ai-actions.png"
+      },
+      "onboarding": {
+        "url": "/dashboard/onboarding",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/11-onboarding.png"
+      },
+      "whatsapp": {
+        "url": "/dashboard/whatsapp",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/pro/12-whatsapp.png"
+      }
+    },
+    "consoleErrors": [],
+    "api402": []
+  },
+  "premium": {
+    "login": "ok",
+    "pages": {
+      "dashboard": {
+        "url": "/dashboard",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/02-dashboard.png"
+      },
+      "inbox": {
+        "url": "/dashboard/inbox",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/03-inbox.png"
+      },
+      "contacts": {
+        "url": "/dashboard/contacts",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/04-contacts.png"
+      },
+      "broadcasts": {
+        "url": "/dashboard/broadcasts",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/05-broadcasts.png"
+      },
+      "templates": {
+        "url": "/dashboard/templates",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/06-templates.png"
+      },
+      "flow-builder": {
+        "url": "/dashboard/flow-builder",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/07-flow-builder.png"
+      },
+      "roi": {
+        "url": "/dashboard/roi",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/08-roi.png"
+      },
+      "settings-briefing": {
+        "url": "/dashboard/settings?tab=briefing",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/09-settings-briefing.png"
+      },
+      "ai-actions": {
+        "url": "/dashboard/ai-actions",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/10-ai-actions.png"
+      },
+      "onboarding": {
+        "url": "/dashboard/onboarding",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/11-onboarding.png"
+      },
+      "whatsapp": {
+        "url": "/dashboard/whatsapp",
+        "gated": false,
+        "serverError": false,
+        "screenshot": "docs/qa/phase2d/premium/12-whatsapp.png"
+      }
+    },
+    "consoleErrors": [],
+    "api402": []
+  }
+}

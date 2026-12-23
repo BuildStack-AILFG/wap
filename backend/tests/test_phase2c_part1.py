@@ -151,8 +151,10 @@ async def test_ai_cap_is_a_platform_setting_with_default_six(wsa):
 
 # ---- go-live rules ------------------------------------------------------------------------------------------------------------
 
-async def test_apply_everything_leaves_review_faqs_as_drafts_and_says_how_many(wsa, meta):
+async def test_apply_everything_leaves_review_faqs_as_drafts_and_says_how_many(wsa, meta, monkeypatch):
     await set_plan(wsa, "pro")
+    from app.services.playbooks import get as _pb
+    _fake_ai(monkeypatch, {"faq": {t: "We are happy to help, just ask." for t in _pb("salon_spa")["faq_topics"]}})  # AI drafts (O5: no AI = retry item)
     run_id = await _new_run(wsa, consent=False, website_url=None,
                             answers={"prices": "Haircut 300", "policy": "Refund in 24h"}, upload=None, industry="salon_spa")
     await _drive(wsa, run_id)

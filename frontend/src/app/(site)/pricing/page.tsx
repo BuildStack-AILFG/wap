@@ -16,7 +16,7 @@ export const metadata = pageMetadata({
 
 const faqs = (days: number): Faq[] => [
   { q: "How does the free trial work?", a: `Every new workspace gets a ${days}-day free trial with no credit card. You get the core product — shared inbox, auto-replies, flows, templates, the website widget, the sales pipeline and the AI agent — with small limits on outbound messaging. A few advanced features (analytics, reports, auto-assignment, API & webhooks, app integrations) unlock when you subscribe.` },
-  { q: "What's the difference between the plans?", a: "Starter covers the core product. Pro gives you more WhatsApp numbers, team members, contacts, campaign recipients, automation flows and AI replies. Premium adds the advanced AI and automation features, and Premium Plus includes every feature we offer." },
+  { q: "What's the difference between the plans?", a: "Starter covers the core product. Pro gives you more WhatsApp numbers, team members, contacts, campaign recipients, automation flows and AI replies. Premium adds the AI business assistant: setup from your own chats, templates written and fixed with AI, and a daily WhatsApp briefing. Premium Plus adds the AI revenue manager, which is coming soon." },
   { q: "Are the prices inclusive of GST?", a: "No. Prices are shown before GST. 18% GST is added at checkout and shown on your invoice with a CGST/SGST or IGST breakup." },
   { q: "Do plans renew automatically?", a: "No. Plans are prepaid and don't auto-debit. We email you before your plan ends so you can renew when you're ready." },
   { q: "Does the plan price include WhatsApp message charges?", a: "No. Meta charges for certain WhatsApp message categories under its own pricing, billed separately by Meta. TalkForGrow's plans cover the software: inbox, automation, campaigns, AI, pipeline and payments." },
@@ -41,7 +41,7 @@ export default async function PricingPage() {
         center
         overline="Pricing"
         title="Simple pricing that grows with your conversations"
-        lead={`Start free for ${trial.days} days. Then ${starter ? `from ${inr(starter)} a month` : "pick a plan"} with every feature included — you only pay for volume. Pay in rupees and get a GST invoice every time.`}
+        lead={`Start free for ${trial.days} days. Then ${starter ? `from ${inr(starter)} a month` : "pick a plan"} with the core WhatsApp product included — you pay for volume, and higher plans add AI and automation. Pay in rupees and get a GST invoice every time.`}
       />
       <Section>
         <PricingTable plans={plans} trial={trial} />

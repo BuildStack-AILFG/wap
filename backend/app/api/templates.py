@@ -15,7 +15,7 @@ from app.api.deps import Ctx, get_ctx, get_db, require_writer
 from app.models.template import WhatsAppTemplate
 from app.models.tenant import Tenant
 from app.models.whatsapp_account import WhatsAppAccount
-from app.services import entitlements
+from app.services import entitlements, quotas
 from app.services.ai import agent as ai_agent
 from app.services.whatsapp import templates as svc
 from app.services.whatsapp.graph import GraphError
@@ -119,6 +119,7 @@ def _validate(body: TemplateIn) -> None:
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_template(body: TemplateIn, ctx: Ctx = Depends(require_writer), db: AsyncSession = Depends(get_db)) -> dict:
     _validate(body)
+    await quotas.enforce_template_create(db, ctx.tenant_id)  # new templates only; existing ones are never blocked
     t = WhatsAppTemplate(tenant_id=ctx.tenant_id, status="draft")
     _apply(t, body)
     db.add(t)
@@ -176,6 +177,7 @@ async def submit(template_id: uuid.UUID, ctx: Ctx = Depends(require_writer), db:
 @router.post("/{template_id}/duplicate", status_code=201)
 async def duplicate(template_id: uuid.UUID, ctx: Ctx = Depends(require_writer), db: AsyncSession = Depends(get_db)) -> dict:
     src = await _owned(db, ctx, template_id)
+    await quotas.enforce_template_create(db, ctx.tenant_id)
     base, n = src.name.rsplit("_v", 1)[0], 2
     existing = {n_ for (n_,) in (await db.execute(select(WhatsAppTemplate.name).where(WhatsAppTemplate.tenant_id == ctx.tenant_id, WhatsAppTemplate.language == src.language)))}
     while f"{base}_v{n}" in existing:

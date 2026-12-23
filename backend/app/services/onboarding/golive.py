@@ -59,13 +59,10 @@ async def apply(db: AsyncSession, tenant: Tenant, actor: Actor, run: OnboardingR
     if scope == "all":  # FAQs still under review stay as drafts; they are counted, not applied
         summary["faqs_left_for_review"] = sum(1 for i in items if i.type == "faq" and i.status == "needs_review")
     # Template limit known to the code (plan quota "max_templates"). Templates over the room left are "won't fit".
-    template_limit = (await quotas.quotas_for(db, tenant.id)).get("max_templates")
-    template_room = None
-    if template_limit is not None:
-        from sqlalchemy import func as _func
-        from app.models.template import WhatsAppTemplate as _T
-        existing = (await db.execute(select(_func.count()).select_from(_T).where(_T.tenant_id == tenant.id, _T.is_deleted.is_(False)))).scalar_one()
-        template_room = max(0, int(template_limit) - existing)
+    from sqlalchemy import func as _func
+    from app.models.template import WhatsAppTemplate as _T
+    existing_templates = (await db.execute(select(_func.count()).select_from(_T).where(_T.tenant_id == tenant.id, _T.is_deleted.is_(False)))).scalar_one()
+    template_room = quotas.template_room_left(await quotas.quotas_for(db, tenant.id), existing_templates)
     segment_ids = {i.payload.get("name"): (i.applied_ref or {}).get("segment_id") for i in items if i.type == "segment" and i.applied_ref}
 
     for item in todo:
@@ -164,6 +161,28 @@ async def _template(db, tenant, actor, item, now, summary, label) -> None:
         summary["failed"].append(f"{label}: {sub.message or sub.error_code}")
 
 
+async def on_template_approved(db: AsyncSession, tenant_id: uuid.UUID, template_id: uuid.UUID) -> int:
+    """Called by the template status webhook on APPROVED (O2). A campaign that was waiting for this template gets its draft and ONE
+    pending send approval on the AI actions page. Never sends by itself. Idempotent: a campaign that already has a broadcast is skipped."""
+    tpl = await db.get(WhatsAppTemplate, template_id)
+    tenant = await db.get(Tenant, tenant_id)
+    if tpl is None or tenant is None or tpl.status != "approved":
+        return 0
+    waiting = (await db.execute(select(OnboardingItem).where(
+        OnboardingItem.tenant_id == tenant_id, OnboardingItem.type == "first_campaign", OnboardingItem.status == "waiting"))).scalars().all()
+    actor = Actor(type="system", user_id=None, role="owner")
+    created = 0
+    for item in waiting:
+        if item.payload.get("template") != tpl.name:
+            continue
+        run_items = (await db.execute(select(OnboardingItem).where(OnboardingItem.run_id == item.run_id))).scalars().all()
+        segment_ids = {i.payload.get("name"): (i.applied_ref or {}).get("segment_id") for i in run_items if i.type == "segment" and i.applied_ref}
+        summary: dict = {"applied": [], "skipped": [], "waiting": [], "failed": [], "pending_approvals": []}
+        await _campaign(db, tenant, actor, item, datetime.now(timezone.utc), summary, item.payload.get("name") or "campaign", segment_ids)
+        created += len(summary["pending_approvals"])
+    return created
+
+
 async def _campaign(db, tenant, actor, item, now, summary, label, segment_ids) -> None:
     if (item.applied_ref or {}).get("broadcast_id"):
         summary["skipped"].append(f"{label}: already created")
@@ -172,6 +191,7 @@ async def _campaign(db, tenant, actor, item, now, summary, label, segment_ids) -
                                                            WhatsAppTemplate.is_deleted.is_(False)))).scalars().first()
     if tpl is None or tpl.status != "approved":
         summary["waiting"].append(f"{label}: waits until its template is approved by Meta")
+        await _mark(db, item, "waiting", {"waiting_for": item.payload["template"]}, now)  # on_template_approved picks it up
         return
     seg = segment_ids.get(item.payload.get("segment"))
     draft = await execute(db, tenant, actor, "create_broadcast_draft", {

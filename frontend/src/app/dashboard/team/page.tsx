@@ -164,7 +164,8 @@ function SummaryCard({ data, onSaved }: { data: HubOverview; onSaved: () => void
       <p className="mt-1.5 text-[12.5px] text-white/55">Each salesperson gets their day&apos;s tasks on WhatsApp. To keep it free (no template), it goes to people who messaged the assistant in the last 24 hours, so ask the team to say hi at the end of each day.</p>
       <Field label="Send at" className="mt-3">
         <Select value={hour} disabled={!data.can_manage || !on} onChange={(e) => { const h = Number(e.target.value); setHour(h); void save({ daily_summary: on, summary_hour: h }); }}>
-          {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+          {Array.from({ length: 18 }, (_, i) => i + 6).map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}  {/* 06:00–23:00 only (O9) */}
+          {(hour < 6 || hour > 23) && <option value={hour} disabled>{hourLabel(hour)} (outside 06:00–23:00)</option>}
         </Select>
       </Field>
       <p className="mt-2 text-[11.5px] text-white/40">Time zone: {data.timezone}</p>

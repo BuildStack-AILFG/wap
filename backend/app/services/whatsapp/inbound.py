@@ -360,6 +360,16 @@ async def _autopilot_after_rejection(db: AsyncSession, tenant_id: uuid.UUID, tem
         await db.rollback()
 
 
+async def _onboarding_after_approval(db: AsyncSession, tenant_id: uuid.UUID, template_id: uuid.UUID) -> None:
+    """A waiting onboarding campaign never breaks the status webhook: failures are logged and the webhook still succeeds."""
+    from app.services.onboarding import golive  # local import: keeps the webhook module light
+    try:
+        await golive.on_template_approved(db, tenant_id, template_id)
+    except Exception:
+        logger.exception("onboarding campaign follow-up failed for template %s", template_id)
+        await db.rollback()
+
+
 async def _handle_template_status(db: AsyncSession, value: dict, waba_id: str, hint: WhatsAppAccount | None, result: IngestResult) -> None:
     account = await _account_for_waba(db, waba_id, hint)
     if account is None:
@@ -383,6 +393,8 @@ async def _handle_template_status(db: AsyncSession, value: dict, waba_id: str, h
     await outbound_webhooks.emit(account.tenant_id, "template_status_update", {"name": name, "language": lang, "status": tpl.status, "reason": tpl.meta_rejection_reason})
     if event == "REJECTED" and tpl.status == "rejected":
         await _autopilot_after_rejection(db, account.tenant_id, tpl.id)  # no-op unless the plan has template_autopilot
+    if event == "APPROVED" and tpl.status == "approved":
+        await _onboarding_after_approval(db, account.tenant_id, tpl.id)  # O2: waiting first campaigns get one pending approval
 
 
 async def _handle_quality(db: AsyncSession, value: dict, waba_id: str, hint: WhatsAppAccount | None, result: IngestResult) -> None:

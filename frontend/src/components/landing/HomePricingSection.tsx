@@ -14,7 +14,7 @@ export default async function HomePricingSection() {
           Start free. Pay only for volume.
         </h2>
         <p className="mt-3 text-[15px] leading-relaxed text-white/60">
-          Every paid plan includes every feature — inbox, flows, broadcasts, AI agent, pipeline and payments. Pick the size that fits your team and upgrade any time.
+          Every paid plan includes the core product: inbox, flows, broadcasts, AI agent, pipeline and payments. Higher plans add AI and automation. Pick the size that fits your team and upgrade any time.
         </p>
       </div>
       <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 lg:px-8">

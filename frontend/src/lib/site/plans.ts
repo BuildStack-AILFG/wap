@@ -62,14 +62,14 @@ export const PLANS: PlanInfo[] = [
   {
     id: "starter",
     name: "Starter",
-    audience: "For a small team taking its first customers on WhatsApp.",
+    audience: "Everything a small team needs to start on WhatsApp: shared inbox, broadcasts, chatbots and an AI agent.",
     perMonth: { monthly: 799, yearly: 639 },
     limits: { numbers: 1, seats: 3, contacts: 2000, campaign: 2000, flows: 5, ai: 500, knowledge: 3 },
   },
   {
     id: "growth",
     name: "Pro",
-    audience: "For teams that run campaigns and automation every day.",
+    audience: "For growing teams running campaigns and automation every day. More numbers, seats and contacts.",
     perMonth: { monthly: 1299, yearly: 1039 },
     highlight: true,
     limits: { numbers: 3, seats: 8, contacts: 10000, campaign: 10000, flows: 20, ai: 2000, knowledge: 10 },
@@ -77,14 +77,14 @@ export const PLANS: PlanInfo[] = [
   {
     id: "pro",
     name: "Premium",
-    audience: "For growing teams that want AI copilot, templates on autopilot and a daily owner briefing.",
+    audience: "Your AI business assistant. Set up in 5 minutes from your own chats, write and fix templates with AI, get a daily WhatsApp briefing and see the ₹ TalkForGrow brings in.",
     perMonth: { monthly: 2999, yearly: 2399 },
     limits: { numbers: 5, seats: 15, contacts: 25000, campaign: 25000, flows: 50, ai: 5000, knowledge: 25 },
   },
   {
     id: "premium",
     name: "Premium Plus",
-    audience: "For businesses that want every feature, including revenue autopilot and pay-per-result billing.",
+    audience: "Your AI revenue manager. Everything in Premium, plus automatic payment recovery, lead follow-ups and win-back campaigns.",
     perMonth: { monthly: 4999, yearly: 3999 },
     limits: { numbers: 10, seats: 30, contacts: 100000, campaign: 100000, flows: 150, ai: 15000, knowledge: 60 },
   },
@@ -107,6 +107,9 @@ export const EVERY_PLAN = [
   "Analytics, campaign & sales reports",
   "API keys, webhooks & app integrations",
 ];
+
+/** Shown with a "Coming soon" badge on the plan that includes them. They are not switched on yet. */
+export const COMING_SOON: FeatureKey[] = ["revenue_autopilot", "outcome_billing"];
 
 export const ENTERPRISE_EXTRAS = ["Custom limits & invoicing", "Guided onboarding & migration", "Security review & DPA", "Named account manager"];
 

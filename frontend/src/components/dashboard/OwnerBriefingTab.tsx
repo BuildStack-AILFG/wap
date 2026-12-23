@@ -6,7 +6,8 @@ import { Alert, Button, Card, Field, Input, Select, Spinner, Toggle, fmtDateTime
 import { briefing, errorMessage, type BriefingSettings } from "@/lib/api";
 import { UpgradeGate, useHasFeature } from "./UpgradeGate";
 
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
+/** Sends happen between 06:00 and 23:00 only (O9). The backend accepts any hour; the picker does not offer the night hours. */
+const HOURS = Array.from({ length: 18 }, (_, i) => i + 6);
 const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 /** Owner's daily WhatsApp briefing (Pro/Premium). The briefing is sent from TalkForGrow's own number, never the workspace's. */
@@ -80,6 +81,7 @@ export default function OwnerBriefingTab() {
             <Field label="Send time" hint={`In ${s.timezone}`}>
               <Select value={sendHour} onChange={(e) => setSendHour(Number(e.target.value))}>
                 {HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+                {!HOURS.includes(sendHour) && <option value={sendHour} disabled>{hourLabel(sendHour)} (outside 06:00–23:00)</option>}
               </Select>
             </Field>
           </div>

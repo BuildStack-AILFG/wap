@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const BASE = "http://localhost:3000";
-const OUT = path.resolve("../docs/qa/phase2c");
+const OUT = path.resolve("../" + (process.env.QA_OUT ?? "docs/qa/phase2c"));
 const PASSWORD = "QaPass!2026secure";
 const PLANS = ["free", "starter", "growth", "pro", "premium"];
 const PAGES = [
@@ -32,7 +32,9 @@ for (const plan of PLANS) {
   const page = await ctx.newPage();
   const consoleErrors = [];
   page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text().slice(0, 200)); });
-  const r = { login: "fail", pages: {}, consoleErrors };
+  const api402 = []; // T4: every HTTP 402 the page receives (a gated API route called without the feature)
+  page.on("response", (res) => { if (res.status() === 402) api402.push(res.url().replace(/^https?:\/\/[^/]+/, "")); });
+  const r = { login: "fail", pages: {}, consoleErrors, api402 };
   results[plan] = r;
 
   await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
@@ -61,7 +63,7 @@ for (const plan of PLANS) {
     const serverError = /Application error|Something went wrong|Internal Server Error/i.test(body);
     const file = `${String(i).padStart(2, "0")}-${name}.png`;
     await page.screenshot({ path: path.join(dir, file), fullPage: false });
-    r.pages[name] = { url: page.url().replace(BASE, ""), gated, serverError, screenshot: `docs/qa/phase2c/${plan}/${file}` };
+    r.pages[name] = { url: page.url().replace(BASE, ""), gated, serverError, screenshot: `${process.env.QA_OUT ?? "docs/qa/phase2c"}/${plan}/${file}` };
     i++;
   }
   await ctx.close();
@@ -72,5 +74,5 @@ for (const plan of PLANS) {
   const r = results[plan];
   console.log(plan, "login", r.login, r.loginError ?? "");
   for (const [n, p] of Object.entries(r.pages ?? {})) console.log("  ", n.padEnd(18), p.gated ? "GATED" : "open ", p.serverError ? "SERVER-ERROR" : "", p.url);
-  console.log("   console errors:", r.consoleErrors.length);
+  console.log("   console errors:", r.consoleErrors.length, " 402 responses:", r.api402.length, [...new Set(r.api402)].join(" "));
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, BadgeCheck, Check, FileText, ShieldCheck, Sparkles } from "lucide-react";
 import {
-  ENTERPRISE_EXTRAS, FEATURE_LABELS, fmtLimit, GST_PERCENT, inr, limitBullets, monthsOf, perDay, PERIODS, savingPercent,
+  COMING_SOON, ENTERPRISE_EXTRAS, FEATURE_LABELS, fmtLimit, GST_PERCENT, inr, limitBullets, monthsOf, perDay, PERIODS, savingPercent,
   type FeatureKey, type Limits, type Period, type PlanInfo, type TrialInfo,
 } from "@/lib/site/plans";
 
@@ -85,6 +85,9 @@ function PlanCard({ plan, period }: { plan: PlanInfo; period: Period }) {
           <>
             <Li strong>{PLAN_LEAD[plan.id] ?? "Everything included"}</Li>
             {limitBullets(plan.limits).map((f) => <Li key={f}>{f}</Li>)}
+            {plan.id === "premium" && COMING_SOON.map((k) => (
+              <Li key={k}><span className="mr-1.5 rounded-full bg-white/10 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-white/70">Coming soon</span>{FEATURE_LABELS[k].label}</Li>
+            ))}
           </>
         )}
       </ul>
@@ -93,10 +96,10 @@ function PlanCard({ plan, period }: { plan: PlanInfo; period: Period }) {
 }
 
 const PLAN_LEAD: Record<string, string> = {
-  starter: "Every feature included",
+  starter: "Everything a small team needs to start",
   growth: "Everything in Starter, with more room",  // shown as Pro
-  pro: "Everything in Pro, plus the advanced AI and automation features",  // shown as Premium
-  premium: "Everything in Premium, plus every feature we offer",  // shown as Premium Plus
+  pro: "Everything in Pro, plus the AI business assistant",  // shown as Premium
+  premium: "Everything in Premium, plus the AI revenue manager",  // shown as Premium Plus
 };
 
 function Li({ children, strong }: { children: React.ReactNode; strong?: boolean }) {
@@ -149,7 +152,7 @@ const LIMIT_ROWS: { label: string; key: keyof Limits }[] = [
 ];
 const CORE_ROWS = ["Shared team inbox", "Auto-replies, chat flows & templates", "Broadcasts, segments & website widget", "Sales pipeline & payment links"];
 
-/** Volume and features side by side for the plans on sale. Every paid plan has every feature; only the limits differ. */
+/** Volume and features side by side for the plans on sale. Paid plans differ in volume and in which AI and automation features they include. */
 export function CompareTable({ plans }: Pick<Props, "plans">) {
   const cols = plans.map((p) => ({ id: p.id, name: p.name, limits: p.limits }));
   return (
@@ -184,9 +187,9 @@ export default function PricingTable({ plans, trial }: Props) {
       <PlanCards plans={plans} />
       <TrustStrip trialDays={trial.days} />
       <div className="mt-16">
-        <h2 className="text-center text-[24px] font-extrabold tracking-tight text-white sm:text-[28px]">Every plan has every feature</h2>
+        <h2 className="text-center text-[24px] font-extrabold tracking-tight text-white sm:text-[28px]">Volume sets your limits</h2>
         <p className="mx-auto mb-8 mt-2 max-w-2xl text-center text-[14.5px] leading-relaxed text-white/55">
-          You only pay for volume: contacts, team members, campaigns and AI replies. Every feature is unlocked the day you subscribe.
+          You pay for volume: contacts, team members, campaigns and AI replies. Premium and Premium Plus add the AI and automation features.
         </p>
         <CompareTable plans={plans} />
       </div>

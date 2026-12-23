@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const BASE = "http://localhost:3000";
-const OUT = path.resolve("../docs/qa/phase2c");
+const OUT = path.resolve("../" + (process.env.QA_OUT ?? "docs/qa/phase2c"));
 const PASSWORD = "QaPass!2026secure";
 const checks = [];
 const check = (plan, name, ok, evidence = "") => { checks.push({ plan, name, ok: !!ok, evidence }); console.log(ok ? "PASS" : "FAIL", plan, "-", name, evidence ? `(${evidence})` : ""); };

@@ -32,10 +32,14 @@ def _err(exc: svc.BillingError | links.LinkError) -> HTTPException:
 
 
 async def _hidden_plan_guard(db: AsyncSession, ctx: Ctx, plan_id: str) -> None:
-    """Plans with is_public = False (Pro, Premium, Scale today) can't be bought by workspace owners yet. Platform admins may still
-    buy them to test. Admin assignment of a plan in the admin console doesn't go through here at all."""
+    """Plans with is_public = False can't be newly bought by workspace owners. Renewing the plan a workspace is already on is allowed.
+    Platform admins may still buy them to test. Admin assignment of a plan in the admin console doesn't go through here at all."""
     plan = await db.get(Plan, plan_id)
     if plan is None or plan.is_public:
+        return
+    # Renewal: a workspace already on this hidden plan (for example one an admin assigned, or Scale) may pay to keep it.
+    tenant = await db.get(Tenant, ctx.tenant_id)
+    if tenant is not None and tenant.plan_id == plan_id:
         return
     user = await db.get(User, ctx.user_id)
     if user is not None and is_platform_admin(user):

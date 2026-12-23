@@ -204,6 +204,23 @@ async def propose_change(item_id: uuid.UUID, body: ChangeIn, ctx: Ctx = Depends(
     return _item_out(item)
 
 
+@router.post("/items/{item_id}/retry")
+async def retry_faqs(item_id: uuid.UUID, ctx: Ctx = Depends(require_manager), db: AsyncSession = Depends(get_db)) -> dict:
+    """Retry drafting the FAQ answers that the AI couldn't draft earlier. Uses the same per-run AI call cap."""
+    item = await _item_for(db, ctx, item_id)
+    if item.type != "faq_retry" or item.status == "disabled":
+        raise HTTPException(status_code=409, detail={"error": "Nothing to retry here."})
+    run = await _run_for(db, ctx, item.run_id)
+    if run.ai_calls_used >= await generate.ai_call_cap(db):
+        raise HTTPException(status_code=422, detail={"error": "This setup has used all its AI calls, so these FAQ answers can't be drafted. "
+                                                              "Write them yourself under FAQs.", "code": "ai_cap"})
+    tenant = await db.get(Tenant, ctx.tenant_id)
+    from datetime import datetime, timezone
+    result = await generate.retry_faq_drafts(db, tenant, run, item, datetime.now(timezone.utc))
+    await db.commit()
+    return {**_item_out(item), "retry": result}
+
+
 @router.post("/items/{item_id}/accept")
 async def accept(item_id: uuid.UUID, ctx: Ctx = Depends(require_manager), db: AsyncSession = Depends(get_db)) -> dict:
     item = await _item_for(db, ctx, item_id)

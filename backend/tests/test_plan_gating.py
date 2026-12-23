@@ -66,7 +66,17 @@ def test_prices_quotas_and_flags_unchanged():
         assert (p["price_monthly"], p["price_quarterly"], p["price_yearly"]) == snap["price"], plan_id
         assert p["is_public"] is snap["public"], plan_id
         assert p["is_default_trial"] is snap["trial"], plan_id
-        assert p["quotas"] == snap["quotas"], plan_id
+        # Phase 2D adds one quota key, max_templates (tested separately below). Every other quota must match the snapshot exactly.
+        assert {k: v for k, v in p["quotas"].items() if k != "max_templates"} == snap["quotas"], plan_id
+
+
+# Phase 2D: max_templates is the only quota key added since the snapshot was taken.
+MAX_TEMPLATES = {"free": 10, "trial": 10, "starter": 10, "growth": 25, "pro": 50, "premium": 100, "scale": 999999, "enterprise": 999999}
+
+
+def test_max_templates_quota_per_plan():
+    for plan_id, limit in MAX_TEMPLATES.items():
+        assert _plan(plan_id)["quotas"]["max_templates"] == limit, plan_id
 
 
 def test_original_features_unchanged():

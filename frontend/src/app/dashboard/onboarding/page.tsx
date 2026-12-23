@@ -8,7 +8,7 @@ import { useWorkspace } from "@/components/dashboard/WorkspaceContext";
 
 const TEXT = "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[13.5px] text-white placeholder:text-white/35 focus:outline-none focus:ring-1 focus:ring-white/30";
 const GROUPS: [OnboardingItem["type"], string][] = [
-  ["agent_settings", "AI agent"], ["faq", "FAQs"], ["price", "Prices"], ["policy", "Policies"],
+  ["agent_settings", "AI agent"], ["faq", "FAQs"], ["faq_retry", "FAQ drafts"], ["price", "Prices"], ["policy", "Policies"],
   ["template", "Message templates"], ["automation", "Automations"], ["segment", "Audiences"], ["first_campaign", "First campaign"],
 ];
 const ANSWERS: [string, string][] = [
@@ -21,6 +21,7 @@ function badge(item: OnboardingItem) {
   if (item.status === "applied") return <Badge tone="green">Applied</Badge>;
   if (item.status === "disabled") return <Badge tone="gray">Off</Badge>;
   if (item.status === "needs_review") return <Badge tone="yellow">Needs review</Badge>;
+  if (item.status === "waiting") return <Badge tone="gray">Waiting for Meta approval</Badge>;
   return <Badge tone="green">Ready</Badge>;
 }
 
@@ -168,6 +169,23 @@ export default function OnboardingPage() {
                 <h2 className="mb-2 text-[15px] font-semibold text-white">{title}</h2>
                 <div className="grid gap-3 md:grid-cols-2">
                   {group.map((item) => {
+                    if (item.type === "faq_retry") {
+                      // O5: one card instead of FAQ rows with empty answers. Retry is the only action; it respects the AI call cap.
+                      const topics = (item.payload.topics as string[] | undefined) ?? [];
+                      return (
+                        <Card key={item.id}>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="text-[14px] font-medium text-white">AI couldn&apos;t draft your FAQs</div>
+                            {badge(item)}
+                          </div>
+                          <p className="mt-1 text-[12.5px] text-white/55">{item.why}</p>
+                          <p className="mt-2 text-[12.5px] text-white/70">Topics: {topics.join(", ")}</p>
+                          {manager && item.status !== "disabled" && (
+                            <div className="mt-3"><Button size="sm" variant="soft" loading={busy === "retry-faq"} onClick={() => run("retry-faq", () => onboarding.retryFaqs(item.id), "Retrying the FAQ drafts")}>Retry</Button></div>
+                          )}
+                        </Card>
+                      );
+                    }
                     const label = String(item.payload.name ?? item.payload.topic ?? item.type);
                     const editable = item.type === "faq" || item.type === "price" || item.type === "policy";
                     const text = String(item.payload.answer ?? item.payload.text ?? "");

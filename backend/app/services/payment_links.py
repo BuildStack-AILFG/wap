@@ -188,12 +188,20 @@ async def cancel(db: AsyncSession, link: PaymentLink) -> PaymentLink:
 
 
 async def poll_open_links(limit: int = 25) -> int:
-    """Scheduler fallback: ask Razorpay about links that are still open (oldest-checked first). Returns how many turned paid."""
+    """Scheduler fallback: ask Razorpay about links that are still open (oldest-checked first). Returns how many turned paid.
+
+    Each link is polled in its own session. A failing link rolls back its own session only; sharing one session across links
+    meant a rollback expired the other loaded links, and reading one of them then tried a lazy load outside the async context
+    (MissingGreenlet). Only ids are read up front."""
     paid = 0
     async with db_session.async_session_factory() as db:
-        links = (await db.execute(select(PaymentLink).where(PaymentLink.status == "created", PaymentLink.created_at > utcnow() - POLL_MAX_AGE,
-                                                                  PaymentLink.updated_at < utcnow() - POLL_EVERY).order_by(PaymentLink.updated_at).limit(limit))).scalars().all()
-        for link in links:
+        ids = (await db.execute(select(PaymentLink.id).where(PaymentLink.status == "created", PaymentLink.created_at > utcnow() - POLL_MAX_AGE,
+                                                              PaymentLink.updated_at < utcnow() - POLL_EVERY).order_by(PaymentLink.updated_at).limit(limit))).scalars().all()
+    for link_id in ids:
+        async with db_session.async_session_factory() as db:
+            link = await db.get(PaymentLink, link_id)
+            if link is None or link.status != "created":
+                continue
             try:
                 before = link.status
                 await refresh(db, link)
@@ -202,10 +210,10 @@ async def poll_open_links(limit: int = 25) -> int:
                     await db.commit()
                 paid += link.status == "paid" and before != "paid"
             except LinkError as exc:
-                log.warning("polling payment link %s failed: %s", link.id, exc.message)
+                log.warning("polling payment link %s failed: %s", link_id, exc.message)
                 await db.rollback()
             except Exception:  # noqa: BLE001
-                log.exception("polling payment link %s failed", link.id)
+                log.exception("polling payment link %s failed", link_id)
                 await db.rollback()
     return paid
 

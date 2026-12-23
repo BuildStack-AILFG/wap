@@ -1,6 +1,8 @@
 """Local stand-in for the Meta Graph API and the AI provider, used only by the Phase 2C QA stack. Listens on 127.0.0.1:8099 and logs every call.
 Nothing here talks to Meta. Templates are approved as soon as they are submitted, so the QA flow can reach 'pending approval'."""
+import ast
 import json
+import re
 import sys
 import uuid
 from datetime import datetime, timezone
@@ -35,7 +37,12 @@ class H(BaseHTTPRequestHandler):
         body = self.rfile.read(n)
         self._log("POST", body)
         if "/v1/messages" in self.path:  # mocked AI provider (Anthropic shape)
-            if "template" in body.decode("utf-8", "replace").lower():
+            text_in = body.decode("utf-8", "replace")
+            m = re.search(r"topics: (\[.*?\])\.", text_in)
+            if "FAQ answers" in text_in and m:  # Phase 2D: FAQ drafts must be JSON, or the drafting path always fails in QA
+                topics = ast.literal_eval(m.group(1))
+                text = json.dumps({"faq": {t: f"QA mock answer for {t}." for t in topics}})
+            elif "template" in text_in.lower():
                 text = json.dumps({"name": "qa_ai_draft", "category": "UTILITY", "language": "en",
                                    "body": "Hi {{1}}, we are open this Saturday. Reply to book a slot.", "body_examples": ["Asha"], "footer": ""})
             else:

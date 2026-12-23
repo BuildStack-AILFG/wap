@@ -1,0 +1,164 @@
+[
+  {
+    "area": "pricing",
+    "name": "Starter copy",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pricing",
+    "name": "Pro copy",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pricing",
+    "name": "Premium copy",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pricing",
+    "name": "Premium Plus copy",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pricing",
+    "name": "Coming soon shown for revenue autopilot and outcome billing",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pricing",
+    "name": "outdated line gone: \"Both plans include every feature\"",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pricing",
+    "name": "outdated line gone: \"Every plan has every feature\"",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pricing",
+    "name": "outdated line gone: \"every feature we offer\"",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pricing",
+    "name": "outdated line gone: \"Every feature included\"",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pricing",
+    "name": "outdated line gone: \"with every feature included\"",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "roi",
+    "name": "ROI API answers for the premium workspace",
+    "ok": true,
+    "evidence": "status 200"
+  },
+  {
+    "area": "roi",
+    "name": "ROI page shows the seeded figures from the API",
+    "ok": true,
+    "evidence": "checked conversations=3, leads=6, hot_leads=0, links_paid=1, links_created=1"
+  },
+  {
+    "area": "roi",
+    "name": "ROI page shows no error",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "briefing",
+    "name": "send-hour picker offers 06:00 to 23:00 only",
+    "ok": true,
+    "evidence": "18 options, first 6, last 23"
+  },
+  {
+    "area": "briefing",
+    "name": "enabling without the opt-in box is refused",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "briefing",
+    "name": "opt-in without an owner number is refused",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "briefing",
+    "name": "enabling with the opt-in and a number is saved",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "O2",
+    "name": "signed APPROVED webhook is accepted",
+    "ok": true,
+    "evidence": "status 200"
+  },
+  {
+    "area": "O2",
+    "name": "one pending send approval appears for the waiting campaign",
+    "ok": true,
+    "evidence": "before 1, after 2"
+  },
+  {
+    "area": "O2",
+    "name": "a repeated approval webhook adds nothing (idempotent)",
+    "ok": true,
+    "evidence": "status 200, approvals 2"
+  },
+  {
+    "area": "O2",
+    "name": "campaign item moves to applied",
+    "ok": true,
+    "evidence": "status applied"
+  },
+  {
+    "area": "O2",
+    "name": "AI actions page shows the approval for the campaign",
+    "ok": true,
+    "evidence": "looking for \"Check-up reminder\""
+  },
+  {
+    "area": "sanity",
+    "name": "premium workspace had no 402 responses",
+    "ok": true,
+    "evidence": "0"
+  },
+  {
+    "area": "templates",
+    "name": "new template blocked at the limit of 3 with the upgrade message",
+    "ok": true,
+    "evidence": "limit 3"
+  },
+  {
+    "area": "T4",
+    "name": "Free dashboard load sends no gated call (no 402)",
+    "ok": true,
+    "evidence": "0"
+  },
+  {
+    "area": "T4",
+    "name": "Free console has no 402 errors",
+    "ok": true,
+    "evidence": "0 console errors: []"
+  },
+  {
+    "area": "T4",
+    "name": "detector: a gated call on Free is recorded as 402",
+    "ok": true,
+    "evidence": "status 402, recorded 1"
+  }
+]

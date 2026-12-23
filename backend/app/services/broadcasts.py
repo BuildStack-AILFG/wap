@@ -190,7 +190,7 @@ async def run_broadcast(broadcast_id: uuid.UUID) -> None:
 
 async def _send_loop(db: AsyncSession, broadcast_id: uuid.UUID) -> None:
     b = await db.get(Broadcast, broadcast_id)
-    tpl = await db.get(WhatsAppTemplate, b.template_id)
+    tpl = await db.get(WhatsAppTemplate, b.template_id) if b.template_id else None  # no lookup with an empty key (SAWarning)
     account = await db.get(WhatsAppAccount, b.account_id) if b.account_id else None
     if tpl is None or tpl.status != "approved" or account is None or account.status != "connected":
         await _finish(db, b, "failed", "Template is not approved or the WhatsApp number is not connected.")

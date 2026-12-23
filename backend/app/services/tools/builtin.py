@@ -123,6 +123,7 @@ async def _draft_template(db: AsyncSession, tenant: Tenant, a: DraftArgs) -> dic
                           buttons=[], body_examples=d["body_examples"], header_example=None)
     except TemplateValidationError as exc:
         raise ToolError("invalid_template", str(exc))
+    await quotas.enforce_template_create(db, tenant.id)
     t = WhatsAppTemplate(tenant_id=tenant.id, name=name, language=a.meta_language, category=d["category"], body=d["body"],
                          header_type="none", footer=d["footer"], buttons=[], body_examples=d["body_examples"], components=[], status="draft")
     db.add(t)
@@ -430,6 +431,7 @@ async def _create_template_draft(db: AsyncSession, tenant: Tenant, a: TemplateDr
                           buttons=[], body_examples=a.body_examples, header_example=None)
     except TemplateValidationError as exc:
         raise ToolError("invalid_template", str(exc))
+    await quotas.enforce_template_create(db, tenant.id)
     t = WhatsAppTemplate(tenant_id=tenant.id, name=name, language="en", category=a.category, body=a.body, header_type="none",
                          footer=a.footer, buttons=[], body_examples=a.body_examples, components=[], status="draft")
     db.add(t)

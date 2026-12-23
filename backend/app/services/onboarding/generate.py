@@ -151,6 +151,26 @@ async def _stage_suggest(db: AsyncSession, tenant: Tenant, run: OnboardingRun) -
     _done(run, "suggest")
 
 
+async def draft_faq_answers(db: AsyncSession, tenant: Tenant, run: OnboardingRun, topics: list[str], now: datetime) -> dict[str, str]:
+    """One capped AI call for FAQ answers to `topics`. Topics the model did not answer are left out (never stored as empty)."""
+    inputs = dict(run.inputs or {})
+    sample = await inp.sample_messages(db, tenant.id, consent=run.consent_chat_history, now=now)
+    user = "\n".join([
+        f"Business: {tenant.name}. Industry: {run.industry}.",
+        f"Owner answers: {inputs.get('answers', {})}",
+        f"Website text: {inputs.get('website_text', '')[:3000]}",
+        "Recent chat lines (masked):", *sample[:200],
+        f"Write short FAQ answers (max 300 chars each) for these topics: {topics}. "
+        "Reply only with JSON: {\"faq\": {\"<topic>\": \"<answer>\"}}. Do not quote customers or invent prices.",
+    ])
+    data = await _ai_json(db, tenant, run, "You write short, accurate WhatsApp FAQ answers for a small business.", user)
+    drafts: dict[str, str] = {}
+    for topic, answer in ((data or {}).get("faq") or {}).items():
+        if topic in topics and isinstance(answer, str) and answer.strip():
+            drafts[topic] = answer.strip()[:300]
+    return drafts
+
+
 async def _stage_sample(db: AsyncSession, tenant: Tenant, run: OnboardingRun, now: datetime) -> None:
     """Drafts FAQ answers for topics the owner did not answer. Past chats (only with consent) are read here, masked, and never stored."""
     inputs = dict(run.inputs or {})
@@ -159,24 +179,35 @@ async def _stage_sample(db: AsyncSession, tenant: Tenant, run: OnboardingRun, no
     missing = [t for t in pb["faq_topics"] if t not in inputs.get("answers", {})]
     drafts: dict[str, str] = {}
     if missing:
-        sample = await inp.sample_messages(db, tenant.id, consent=run.consent_chat_history, now=now)
-        user = "\n".join([
-            f"Business: {tenant.name}. Industry: {run.industry}.",
-            f"Owner answers: {inputs.get('answers', {})}",
-            f"Website text: {inputs.get('website_text', '')[:3000]}",
-            "Recent chat lines (masked):", *sample[:200],
-            f"Write short FAQ answers (max 300 chars each) for these topics: {missing}. "
-            "Reply only with JSON: {\"faq\": {\"<topic>\": \"<answer>\"}}. Do not quote customers or invent prices.",
-        ])
-        data = await _ai_json(db, tenant, run, "You write short, accurate WhatsApp FAQ answers for a small business.", user)
-        for topic, answer in ((data or {}).get("faq") or {}).items():
-            if topic in missing and isinstance(answer, str) and answer.strip():
-                drafts[topic] = answer.strip()[:300]
+        drafts = await draft_faq_answers(db, tenant, run, missing, now)
     inputs["ai_faq"] = drafts
     inputs["answered_topics"] = sorted(answered)
     run.inputs = inputs
     flag_modified(run, "inputs")
     _done(run, "sample")
+
+
+async def retry_faq_drafts(db: AsyncSession, tenant: Tenant, run: OnboardingRun, item: OnboardingItem, now: datetime) -> dict:
+    """Retry the FAQ drafts behind a 'faq_retry' item. Creates FAQ items only for topics that got a real answer."""
+    topics = [t for t in (item.payload or {}).get("topics", []) if isinstance(t, str)]
+    drafts = await draft_faq_answers(db, tenant, run, topics, now)
+    created = [t for t in topics if drafts.get(t)]
+    for topic in created:
+        db.add(_item(run, "faq", {"topic": topic, "answer": drafts[topic]}, "needs_review", "Drafted from your website and answers. Check it.", now))
+    inputs = dict(run.inputs or {})
+    inputs["ai_faq"] = {**(inputs.get("ai_faq") or {}), **{t: drafts[t] for t in created}}
+    run.inputs = inputs
+    flag_modified(run, "inputs")
+    left = [t for t in topics if t not in created]
+    if left:
+        item.payload = {"topics": left}
+        item.why = "AI couldn't draft these FAQ answers. Retry, or add them under FAQs later."
+        flag_modified(item, "payload")
+    else:
+        item.status = "disabled"
+    item.version += 1
+    item.updated_at = now
+    return {"created": created, "left": left}
 
 
 def _item(run: OnboardingRun, type_: str, payload: dict, status: str, why: str, now: datetime) -> OnboardingItem:
@@ -211,8 +242,11 @@ async def _stage_items(db: AsyncSession, tenant: Tenant, run: OnboardingRun, now
         elif topic in ai_faq:
             items.append(_item(run, "faq", {"topic": topic, "answer": ai_faq[topic]}, "needs_review",
                                "Drafted from your website and answers. Check it.", now))
-        else:
-            items.append(_item(run, "faq", {"topic": topic, "answer": ""}, "needs_review", "Write your answer for this topic.", now))
+    # Topics with no answer and no AI draft get ONE retry item, never FAQ rows with an empty answer (O5).
+    unanswered = [t for t in pb["faq_topics"] if t not in answers and t not in ai_faq]
+    if unanswered:
+        items.append(_item(run, "faq_retry", {"topics": unanswered}, "needs_review",
+                           "AI couldn't draft these FAQ answers. Retry, or add them under FAQs later.", now))
     price_rows = inputs.get("upload_rows", [])
     for row in price_rows:
         items.append(_item(run, "price", {"text": row}, "needs_review", "From your price list. Confirm it.", now))

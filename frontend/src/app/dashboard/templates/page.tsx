@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { UpgradeGate, useHasFeature } from "@/components/dashboard/UpgradeGate";
 import { Copy, ExternalLink, FileText, Phone, Plus, RefreshCw, Send, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { Alert, Badge, Button, Card, cx, EmptyState, Field, Input, Modal, Page, PageHeader, Select, Spinner, statusTone, Tabs, Textarea, useDebounced, useUi } from "@/components/ui/kit";
 import { errorMessage, templates as api, whatsapp, type LibraryTemplate, type Template, type TemplateButton, type TemplateInput, type WaAccount } from "@/lib/api";
@@ -116,6 +117,7 @@ function Builder({ initial, id, canSubmit, onClose, onSaved }: { initial: Templa
   const [err, setErr] = useState<string | null>(null);
   const [aiText, setAiText] = useState("");
   const [showAi, setShowAi] = useState(false);
+  const hasAi = useHasFeature("ai_agent");  // T4: without the AI feature the draft panel shows the upgrade prompt and never calls the API
   const auth = t.category === "AUTHENTICATION";
   const bodyVars = vars(t.body);
   const set = <K extends keyof TemplateInput>(k: K, v: TemplateInput[K]) => setT((p) => ({ ...p, [k]: v }));
@@ -152,7 +154,8 @@ function Builder({ initial, id, canSubmit, onClose, onSaved }: { initial: Templa
             <>
               <div className="flex items-center justify-between"><span className="text-[12.5px] font-medium text-white/70">Header (optional)</span>
                 <Button size="sm" variant="ghost" onClick={() => setShowAi((s) => !s)}><Wand2 size={13} /> Write with AI</Button></div>
-              {showAi && <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><Textarea value={aiText} onChange={(e) => setAiText(e.target.value)} placeholder="Describe the message, e.g. “Tell customers their order shipped and give the tracking link”" className="!min-h-[64px]" /><Button size="sm" className="mt-2" loading={busy === "ai"} disabled={aiText.trim().length < 5} onClick={draft}><Sparkles size={13} /> Generate</Button></div>}
+              {showAi && !hasAi && <UpgradeGate feature="ai_agent" inline />}
+              {showAi && hasAi && <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><Textarea value={aiText} onChange={(e) => setAiText(e.target.value)} placeholder="Describe the message, e.g. “Tell customers their order shipped and give the tracking link”" className="!min-h-[64px]" /><Button size="sm" className="mt-2" loading={busy === "ai"} disabled={aiText.trim().length < 5} onClick={draft}><Sparkles size={13} /> Generate</Button></div>}
               <div className="grid gap-3 sm:grid-cols-[160px_1fr]">
                 <Select value={t.header_type} onChange={(e) => set("header_type", e.target.value)} aria-label="Header type"><option value="none">No header</option><option value="text">Text</option><option value="image">Image</option><option value="video">Video</option><option value="document">Document</option></Select>
                 {t.header_type === "text" && <Input value={t.header_text} onChange={(e) => set("header_text", e.target.value)} maxLength={60} placeholder="Short headline (max 60)" />}

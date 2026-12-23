@@ -53,11 +53,11 @@ PREMIUM_PRICE_YEARLY = 399900
 
 PRO_QUOTAS = {
     "max_whatsapp_numbers": 5, "max_team_members": 15, "max_automation_flows": 50, "max_contacts": 25000,
-    "max_broadcast_recipients_per_month": 25000, "ai_replies_included_per_month": 5000, "max_knowledge_sources": 25,
+    "max_broadcast_recipients_per_month": 25000, "ai_replies_included_per_month": 5000, "max_knowledge_sources": 25, "max_templates": 50,
 }
 PREMIUM_QUOTAS = {
     "max_whatsapp_numbers": 10, "max_team_members": 30, "max_automation_flows": 150, "max_contacts": 100000,
-    "max_broadcast_recipients_per_month": 100000, "ai_replies_included_per_month": 15000, "max_knowledge_sources": 60,
+    "max_broadcast_recipients_per_month": 100000, "ai_replies_included_per_month": 15000, "max_knowledge_sources": 60, "max_templates": 100,
 }
 # Pro = everything Growth has + these. Premium = Pro + the two below.
 _PRO_FEATURES = {**_ALL_ON, "copilot": True, "template_autopilot": True, "owner_briefing": True, "roi_dashboard": True, "playbooks": True,
@@ -70,25 +70,25 @@ PLANS: list[dict] = [
         "id": "free", "name": "Free", "price_monthly": None, "price_quarterly": None, "price_yearly": None, "is_default_trial": False, "is_public": False,
         "features": _FREE_FEATURES,
         "quotas": {"max_whatsapp_numbers": 1, "max_team_members": 1, "max_automation_flows": 1, "max_contacts": 200, "max_broadcast_recipients_per_month": 20,
-                   "ai_replies_included_per_month": 0, "max_knowledge_sources": 0},
+                   "ai_replies_included_per_month": 0, "max_knowledge_sources": 0, "max_templates": 10},
     },
     {
         "id": "trial", "name": "Free trial", "price_monthly": None, "price_quarterly": None, "price_yearly": None, "is_default_trial": True, "is_public": False,
         "features": _TRIAL_FEATURES,
         "quotas": {"max_whatsapp_numbers": 1, "max_team_members": 3, "max_automation_flows": 5, "max_contacts": 1000, "max_broadcast_recipients_per_month": 20,
-                   "ai_replies_included_per_month": 200, "max_knowledge_sources": 2},
+                   "ai_replies_included_per_month": 200, "max_knowledge_sources": 2, "max_templates": 10},
     },
     {
         "id": "starter", "name": "Starter", "price_monthly": 79900, "price_quarterly": 71900, "price_yearly": 63900, "is_default_trial": False, "is_public": True,
         "features": _ALL_ON,
         "quotas": {"max_whatsapp_numbers": 1, "max_team_members": 3, "max_automation_flows": 5, "max_contacts": 2000, "max_broadcast_recipients_per_month": 2000,
-                   "ai_replies_included_per_month": 500, "max_knowledge_sources": 3},
+                   "ai_replies_included_per_month": 500, "max_knowledge_sources": 3, "max_templates": 10},
     },
     {
         "id": "growth", "name": "Pro", "price_monthly": 129900, "price_quarterly": 116900, "price_yearly": 103900, "is_default_trial": False, "is_public": True,
         "features": _ALL_ON,
         "quotas": {"max_whatsapp_numbers": 3, "max_team_members": 8, "max_automation_flows": 20, "max_contacts": 10000, "max_broadcast_recipients_per_month": 10000,
-                   "ai_replies_included_per_month": 2000, "max_knowledge_sources": 10},
+                   "ai_replies_included_per_month": 2000, "max_knowledge_sources": 10, "max_templates": 25},
     },
     {   # Public name "Premium". The internal id stays "pro" so no stored plan_id changes; the content is what was planned for Pro.
         "id": "pro", "name": "Premium", "price_monthly": PRO_PRICE_MONTHLY, "price_quarterly": PRO_PRICE_QUARTERLY, "price_yearly": PRO_PRICE_YEARLY,
@@ -102,12 +102,12 @@ PLANS: list[dict] = [
         "id": "scale", "name": "Scale", "price_monthly": 599900, "price_quarterly": 539900, "price_yearly": 479900, "is_default_trial": False, "is_public": False,
         "features": _ALL_ON,
         "quotas": {"max_whatsapp_numbers": 10, "max_team_members": 20, "max_automation_flows": 50, "max_contacts": 50000, "max_broadcast_recipients_per_month": 50000,
-                   "ai_replies_included_per_month": 10000, "max_knowledge_sources": 25},
+                   "ai_replies_included_per_month": 10000, "max_knowledge_sources": 25, "max_templates": _UNLIMITED},
     },
     {
         "id": "enterprise", "name": "Enterprise", "price_monthly": None, "price_quarterly": None, "price_yearly": None, "is_default_trial": False, "is_public": False,
         "features": _ALL_ON,
         "quotas": {k: _UNLIMITED for k in ("max_whatsapp_numbers", "max_team_members", "max_automation_flows", "max_contacts", "max_broadcast_recipients_per_month",
-                                           "ai_replies_included_per_month", "max_knowledge_sources")},
+                                           "ai_replies_included_per_month", "max_knowledge_sources", "max_templates")},
     },
 ]

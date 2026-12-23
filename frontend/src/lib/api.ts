@@ -819,9 +819,9 @@ export const autopilot = {
 // ---- smart onboarding (Phase 2B) -------------------------------------------------------------------------------------------------
 export type OnboardingItem = {
   id: string;
-  type: "faq" | "price" | "policy" | "agent_settings" | "template" | "automation" | "segment" | "first_campaign";
+  type: "faq" | "faq_retry" | "price" | "policy" | "agent_settings" | "template" | "automation" | "segment" | "first_campaign";
   payload: Record<string, unknown>;
-  status: "needs_review" | "ready" | "edited" | "disabled" | "applied" | "wont_fit";
+  status: "needs_review" | "ready" | "edited" | "disabled" | "applied" | "wont_fit" | "waiting";
   why: string;
   version: number;
   applied_ref: Record<string, unknown> | null;
@@ -863,6 +863,8 @@ export const onboarding = {
   regenerate: (itemId: string) => request<OnboardingItem>(`/onboarding/items/${itemId}/regenerate`, { method: "POST" }),
   propose: (itemId: string, instruction: string) => request<OnboardingItem>(`/onboarding/items/${itemId}/change`, { method: "POST", body: { instruction } }),
   accept: (itemId: string) => request<OnboardingItem>(`/onboarding/items/${itemId}/accept`, { method: "POST" }),
+  /** Retry the FAQ drafts the AI couldn't write (O5). Respects the run's AI call cap. */
+  retryFaqs: (itemId: string) => request<OnboardingItem & { retry: { created: string[]; left: string[] } }>(`/onboarding/items/${itemId}/retry`, { method: "POST" }),
   discard: (itemId: string) => request<OnboardingItem>(`/onboarding/items/${itemId}/discard`, { method: "POST" }),
   goLive: (runId: string, scope: "all" | "agent_only") => request<GoLiveSummary>(`/onboarding/runs/${runId}/go-live`, { method: "POST", body: { scope } }),
 };

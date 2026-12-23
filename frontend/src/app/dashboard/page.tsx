@@ -16,6 +16,7 @@ export default function DashboardHome() {
   const [s, setS] = useState<Setup | null>(null);
   const [a, setA] = useState<Analytics | null>(null);
   const playbooksOn = useHasFeature("playbooks");
+  const analyticsOn = useHasFeature("conversation_analytics");
   const manager = me.role === "owner" || me.role === "admin";
   const [onb, setOnb] = useState<OnboardingRun | null | undefined>(undefined);
   const [dismissed, setDismissed] = useState(false);
@@ -39,8 +40,12 @@ export default function DashboardHome() {
       number: acc.some((x) => x.status === "connected"), contact: c.total > 0, template: t.length > 0, campaign: b.some((x) => x.status !== "draft"),
       flow: f.some((x) => x.status === "published"), ai: !!aiCfg?.enabled, widget: w.some((x) => x.enabled), unread: sum?.unread_conversations ?? 0,
     }));
-    analytics.overview(7).then(setA).catch(() => {});
   }, []);
+
+  // T4: the analytics route answers 402 on plans without conversation analytics, so only ask when the plan includes it.
+  useEffect(() => {
+    if (analyticsOn) analytics.overview(7).then(setA).catch(() => {});
+  }, [analyticsOn]);
 
   const name = me.full_name?.trim().split(" ")[0] || me.workspace.name;
   const steps = s ? [

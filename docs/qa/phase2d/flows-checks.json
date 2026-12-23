@@ -1,0 +1,326 @@
+[
+  {
+    "plan": "free",
+    "name": "login succeeds",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "free",
+    "name": "plan name shown in Plan & billing",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "free",
+    "name": "contacts list shows QA customers",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "free",
+    "name": "inbox lists seeded conversation",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "free",
+    "name": "inbox: send a reply",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "free",
+    "name": "broadcast list shows seeded campaign with delivery stats",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "free",
+    "name": "templates list shows approved and rejected",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "free",
+    "name": "template create (draft saved)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "free",
+    "name": "flow create opens the editor",
+    "ok": true,
+    "evidence": "/dashboard/flow-builder/5c99e4b7-dee1-4d45-a413-8a03816d31f4"
+  },
+  {
+    "plan": "free",
+    "name": "AI actions locked on this plan",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "starter",
+    "name": "login succeeds",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "starter",
+    "name": "plan name shown in Plan & billing",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "starter",
+    "name": "contacts list shows QA customers",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "starter",
+    "name": "inbox lists seeded conversation",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "starter",
+    "name": "inbox: send a reply",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "starter",
+    "name": "broadcast list shows seeded campaign with delivery stats",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "starter",
+    "name": "templates list shows approved and rejected",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "starter",
+    "name": "template create (draft saved)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "starter",
+    "name": "flow create opens the editor",
+    "ok": true,
+    "evidence": "/dashboard/flow-builder/69c1da4b-4ea5-4e48-b344-67ab675042cd"
+  },
+  {
+    "plan": "starter",
+    "name": "AI actions locked on this plan",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "growth",
+    "name": "login succeeds",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "growth",
+    "name": "plan name shown in Plan & billing",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "growth",
+    "name": "contacts list shows QA customers",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "growth",
+    "name": "inbox lists seeded conversation",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "growth",
+    "name": "inbox: send a reply",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "growth",
+    "name": "broadcast list shows seeded campaign with delivery stats",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "growth",
+    "name": "templates list shows approved and rejected",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "growth",
+    "name": "template create (draft saved)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "growth",
+    "name": "flow create opens the editor",
+    "ok": true,
+    "evidence": "/dashboard/flow-builder/bc850a56-4fe6-4ab7-a499-b61b1366224b"
+  },
+  {
+    "plan": "growth",
+    "name": "AI actions locked on this plan",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "login succeeds",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "plan name shown in Plan & billing",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "contacts list shows QA customers",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "inbox lists seeded conversation",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "inbox: send a reply",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "broadcast list shows seeded campaign with delivery stats",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "templates list shows approved and rejected",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "template create (draft saved)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "flow create opens the editor",
+    "ok": true,
+    "evidence": "/dashboard/flow-builder/675116ee-503d-4bbc-adfa-d6fd974c5a63"
+  },
+  {
+    "plan": "pro",
+    "name": "AI actions page opens",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "draft with AI saves a template draft (not submitted)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "pro",
+    "name": "approvals list is empty when nothing was applied for approval",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "login succeeds",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "plan name shown in Plan & billing",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "contacts list shows QA customers",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "inbox lists seeded conversation",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "inbox: send a reply",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "broadcast list shows seeded campaign with delivery stats",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "templates list shows approved and rejected",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "template create (draft saved)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "flow create opens the editor",
+    "ok": true,
+    "evidence": "/dashboard/flow-builder/c54f7313-cf62-41b5-9c9e-d09f0f448619"
+  },
+  {
+    "plan": "premium",
+    "name": "AI actions page opens",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "draft with AI saves a template draft (not submitted)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "plan": "premium",
+    "name": "approval can be rejected",
+    "ok": true,
+    "evidence": ""
+  }
+]
