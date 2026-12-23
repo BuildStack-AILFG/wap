@@ -20,7 +20,7 @@ export const DOCS: Doc[] = [
     body: [
       { type: "p", text: "TalkForGrow gives your team a shared inbox, automation and campaigns on top of the official WhatsApp Business Platform. This page walks you from sign-up to your first automated conversation." },
       { type: "h2", text: "1. Create your workspace" },
-      { type: "p", text: "[Sign up](/signup) with your work email and company name. You start on a free trial with limits suited to trying every feature. Everything you create — contacts, templates, flows — belongs to your workspace." },
+      { type: "p", text: "[Sign up](/signup) with your work email and company name. You start on a free trial with limits suited to trying the product. Everything you create — contacts, templates, flows — belongs to your workspace." },
       { type: "h2", text: "2. Connect a WhatsApp Business number" },
       { type: "p", text: "Open **WhatsApp number** in the dashboard and follow the steps in [Connect WhatsApp](/docs/connect-whatsapp). You'll need a Meta developer app and a phone number that isn't already registered on a personal WhatsApp account." },
       { type: "h2", text: "3. Add your team" },

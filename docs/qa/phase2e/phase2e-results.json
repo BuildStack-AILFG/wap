@@ -1,0 +1,50 @@
+[
+  {
+    "area": "copy",
+    "name": "homepage shows the core-product claim, not 'every feature'",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "waiting",
+    "name": "onboarding page: first campaign badge says 'Waiting for contacts'",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "waiting",
+    "name": "onboarding page: full status sentence and link are shown",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "waiting",
+    "name": "AI actions page: 'First campaign on hold' card with the status sentence",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "sanity",
+    "name": "pro: no HTTP 402 and no console errors on these pages",
+    "ok": true,
+    "evidence": "402s 0, console errors 0"
+  },
+  {
+    "area": "T4",
+    "name": "starter AI actions page makes no /onboarding/ call",
+    "ok": true,
+    "evidence": "calls: 0"
+  },
+  {
+    "area": "T4",
+    "name": "starter AI actions page shows no waiting card",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "sanity",
+    "name": "starter: no HTTP 402 on the AI actions page",
+    "ok": true,
+    "evidence": "0"
+  }
+]

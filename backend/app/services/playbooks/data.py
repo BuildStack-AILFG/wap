@@ -4,6 +4,8 @@ them through the tools executor.
 Rules every playbook follows (tests enforce them):
 - Template bodies pass template_autopilot.check_draft and validate_template.
 - Automations use only the flow engine's node types (start, send_message, add_tag, end).
+- Each FAQ topic may name an owner answer key (services, hours, policy, offers, prices). When the owner answered that
+  question, the FAQ is created from the owner's text. A topic without a key, or without an answer, is drafted by AI.
 - Segment rules use only fields that segments.py knows. A relative date is written as {"days_ago": N} and resolved on apply.
 """
 
@@ -20,7 +22,7 @@ PLAYBOOKS: dict[str, dict] = {
             "What is your cancellation or no-show policy?",
             "Which offers do you run during festivals?",
         ],
-        "faq_topics": ["services and prices", "booking and walk-ins", "timings", "products used"],
+        "faq_topics": [{"topic": "services and prices", "answer_key": "services"}, {"topic": "booking and walk-ins"}, {"topic": "timings", "answer_key": "hours"}, {"topic": "products used"}],
         "templates": [
             {"name": "appointment_confirmation", "category": "UTILITY", "body": "Hi {{1}}, your {{2}} appointment is confirmed for {{3}}. See you soon!",
              "body_examples": ["Priya", "haircut", "Sat 6 PM"], "footer": None},
@@ -46,7 +48,7 @@ PLAYBOOKS: dict[str, dict] = {
             "What are the class timings and trainers?",
             "What is your freeze or refund policy?",
         ],
-        "faq_topics": ["membership plans and prices", "trial passes", "class timetable", "freeze and refund rules"],
+        "faq_topics": [{"topic": "membership plans and prices", "answer_key": "prices"}, {"topic": "trial passes", "answer_key": "offers"}, {"topic": "class timetable", "answer_key": "hours"}, {"topic": "freeze and refund rules", "answer_key": "policy"}],
         "templates": [
             {"name": "trial_booked", "category": "UTILITY", "body": "Hi {{1}}, your free trial class is booked for {{2}}. Bring water and a towel!",
              "body_examples": ["Rahul", "Mon 7 AM"], "footer": None},
@@ -72,7 +74,7 @@ PLAYBOOKS: dict[str, dict] = {
             "What are the clinic timings and emergency arrangements?",
             "How should patients prepare or reschedule?",
         ],
-        "faq_topics": ["doctors and departments", "fees and payment", "timings", "preparation and rescheduling"],
+        "faq_topics": [{"topic": "doctors and departments", "answer_key": "services"}, {"topic": "fees and payment", "answer_key": "prices"}, {"topic": "timings", "answer_key": "hours"}, {"topic": "preparation and rescheduling"}],
         "templates": [
             {"name": "appointment_reminder", "category": "UTILITY", "body": "Hi {{1}}, a reminder: your visit with {{2}} is on {{3}}. Reply to reschedule.",
              "body_examples": ["Anita", "Dr. Mehta", "Tue 10 AM"], "footer": None},
@@ -98,7 +100,7 @@ PLAYBOOKS: dict[str, dict] = {
             "How do site visits work and what documents are needed?",
             "What are your brokerage terms?",
         ],
-        "faq_topics": ["localities and listings", "pricing and offers", "site visits", "documents and brokerage"],
+        "faq_topics": [{"topic": "localities and listings", "answer_key": "services"}, {"topic": "pricing and offers", "answer_key": "prices"}, {"topic": "site visits"}, {"topic": "documents and brokerage", "answer_key": "policy"}],
         "templates": [
             {"name": "site_visit_confirmed", "category": "UTILITY", "body": "Hi {{1}}, your site visit to {{2}} is confirmed for {{3}}. We will share the directions.",
              "body_examples": ["Vikram", "Baner 2BHK", "Sunday 11 AM"], "footer": None},
@@ -124,7 +126,7 @@ PLAYBOOKS: dict[str, dict] = {
             "Do you offer demo classes or a trial period?",
             "What is your refund and deferral policy?",
         ],
-        "faq_topics": ["courses and batches", "fees and instalments", "demo classes", "refund and deferral"],
+        "faq_topics": [{"topic": "courses and batches", "answer_key": "services"}, {"topic": "fees and instalments", "answer_key": "prices"}, {"topic": "demo classes", "answer_key": "offers"}, {"topic": "refund and deferral", "answer_key": "policy"}],
         "templates": [
             {"name": "demo_class_booked", "category": "UTILITY", "body": "Hi {{1}}, your demo class for {{2}} is booked for {{3}}. Join on time!",
              "body_examples": ["Sneha", "JEE maths", "Sat 5 PM"], "footer": None},
@@ -150,7 +152,7 @@ PLAYBOOKS: dict[str, dict] = {
             "What are your opening hours and do you take table bookings?",
             "Which deals do you run on weekends?",
         ],
-        "faq_topics": ["menu and prices", "delivery areas", "hours and bookings", "deals and combos"],
+        "faq_topics": [{"topic": "menu and prices", "answer_key": "prices"}, {"topic": "delivery areas"}, {"topic": "hours and bookings", "answer_key": "hours"}, {"topic": "deals and combos", "answer_key": "offers"}],
         "templates": [
             {"name": "order_received", "category": "UTILITY", "body": "Hi {{1}}, we received your order {{2}}. It will reach you in about {{3}} minutes.",
              "body_examples": ["Arjun", "4512", "35"], "footer": None},
@@ -176,7 +178,7 @@ PLAYBOOKS: dict[str, dict] = {
             "What is your return and exchange policy?",
             "Which offers or launches are coming up?",
         ],
-        "faq_topics": ["products and sizes", "delivery times and charges", "returns and exchanges", "current offers"],
+        "faq_topics": [{"topic": "products and sizes", "answer_key": "services"}, {"topic": "delivery times and charges"}, {"topic": "returns and exchanges", "answer_key": "policy"}, {"topic": "current offers", "answer_key": "offers"}],
         "templates": [
             {"name": "order_shipped", "category": "UTILITY", "body": "Hi {{1}}, good news! Your order {{2}} has shipped and will arrive by {{3}}.",
              "body_examples": ["Meera", "10452", "Friday"], "footer": None},
@@ -202,7 +204,7 @@ PLAYBOOKS: dict[str, dict] = {
             "What are your opening hours and where are you located?",
             "What is your refund or cancellation policy?",
         ],
-        "faq_topics": ["what you offer", "prices", "timings and location", "refunds and cancellations"],
+        "faq_topics": [{"topic": "what you offer", "answer_key": "services"}, {"topic": "prices", "answer_key": "prices"}, {"topic": "timings and location", "answer_key": "hours"}, {"topic": "refunds and cancellations", "answer_key": "policy"}],
         "templates": [
             {"name": "enquiry_received", "category": "UTILITY", "body": "Hi {{1}}, thanks for your enquiry about {{2}}. We will get back to you shortly.",
              "body_examples": ["Sam", "our services"], "footer": None},

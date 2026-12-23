@@ -24,6 +24,7 @@ SCOPES = ("all", "agent_only")
 ORDER = ("agent_settings", "faq", "price", "policy", "segment", "automation", "template", "first_campaign")
 KNOWLEDGE = ("faq", "price", "policy")
 QUOTA_CODES = {"quota", "quota_exceeded", "max_knowledge_sources", "max_automation_flows"}
+NO_CONTACTS = "no contacts who can receive messages"  # the broadcast audience check's message; a campaign waits on it, never fails
 
 
 def _blockers(items: list[OnboardingItem]) -> list[OnboardingItem]:
@@ -199,6 +200,11 @@ async def _campaign(db, tenant, actor, item, now, summary, label, segment_ids) -
         "audience_type": "segment" if seg else "all_contacts", "segment_id": seg,
         "variable_mapping": item.payload.get("variable_mapping", {})})
     if not draft.ok:
+        if draft.error_code == "invalid_audience" and NO_CONTACTS in (draft.message or ""):
+            # Nobody to send to yet: the campaign waits for contacts (a re-run of go-live tries again). Nothing is sent.
+            await _mark(db, item, "waiting", {"waiting_kind": "contacts", "segment_id": seg, "segment": item.payload.get("segment")}, now)
+            summary["waiting"].append(f"{label}: waits for contacts in its audience")
+            return
         summary["failed"].append(f"{label}: {draft.message or draft.error_code}")
         return
     bid = (draft.data or {}).get("broadcast_id")

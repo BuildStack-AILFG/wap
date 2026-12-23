@@ -9,7 +9,7 @@ export const HELP: HelpCategory[] = [
     blurb: "Sign-up, workspaces, trials and your team.",
     faqs: [
       { q: "How do I create an account?", a: "Go to the sign-up page and enter your name, work email, company name and a password. Your workspace and a free trial are created immediately." },
-      { q: "How long is the free trial?", a: "New workspaces start with a free trial with limits that are enough to try every feature. The trial end date is shown in Settings → Plan & billing." },
+      { q: "How long is the free trial?", a: "New workspaces start with a free trial with limits that are enough to try the product. The trial end date is shown in Settings → Plan & billing." },
       { q: "What happens when my trial ends?", a: "Your workspace moves to the free plan with lower limits. Your data is kept, and you can choose a paid plan at any time to restore higher limits." },
       { q: "How do I invite a teammate?", a: "Open Settings → Team, enter their email and choose a role. They receive an invitation link (or you can copy the link yourself if email isn't configured)." },
       { q: "I forgot my password.", a: "Use 'Forgot password' on the login page. We email a reset link that works once and expires shortly after." },

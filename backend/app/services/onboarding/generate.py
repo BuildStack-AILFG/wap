@@ -151,13 +151,21 @@ async def _stage_suggest(db: AsyncSession, tenant: Tenant, run: OnboardingRun) -
     _done(run, "suggest")
 
 
+def _owner_answer_for(row: dict, answers: dict) -> str | None:
+    """The owner's answer for an FAQ topic row, via its answer_key. None when the topic has no key or the owner did not answer it."""
+    key = row.get("answer_key")
+    return answers.get(key) if key else None
+
+
 async def draft_faq_answers(db: AsyncSession, tenant: Tenant, run: OnboardingRun, topics: list[str], now: datetime) -> dict[str, str]:
-    """One capped AI call for FAQ answers to `topics`. Topics the model did not answer are left out (never stored as empty)."""
+    """One capped AI call for FAQ answers to `topics`. Every owner answer goes in as context (masked), so drafts stay consistent
+    with what the owner said. Topics the model did not answer are left out (never stored as empty)."""
     inputs = dict(run.inputs or {})
     sample = await inp.sample_messages(db, tenant.id, consent=run.consent_chat_history, now=now)
+    owner = {k: inp.mask_text(v) for k, v in (inputs.get("answers") or {}).items()}
     user = "\n".join([
         f"Business: {tenant.name}. Industry: {run.industry}.",
-        f"Owner answers: {inputs.get('answers', {})}",
+        f"Owner answers (the owner's own words, masked; keep your answers consistent with them): {owner}",
         f"Website text: {inputs.get('website_text', '')[:3000]}",
         "Recent chat lines (masked):", *sample[:200],
         f"Write short FAQ answers (max 300 chars each) for these topics: {topics}. "
@@ -175,8 +183,10 @@ async def _stage_sample(db: AsyncSession, tenant: Tenant, run: OnboardingRun, no
     """Drafts FAQ answers for topics the owner did not answer. Past chats (only with consent) are read here, masked, and never stored."""
     inputs = dict(run.inputs or {})
     pb = get_playbook(run.industry or "other")
-    answered = set(inputs.get("answers", {}).keys())
-    missing = [t for t in pb["faq_topics"] if t not in inputs.get("answers", {})]
+    answers = inputs.get("answers", {})
+    answered = set(answers.keys())
+    # Topics the owner answered (through their answer_key) need no AI. Everything else is drafted in ONE call.
+    missing = [row["topic"] for row in pb["faq_topics"] if _owner_answer_for(row, answers) is None]
     drafts: dict[str, str] = {}
     if missing:
         drafts = await draft_faq_answers(db, tenant, run, missing, now)
@@ -236,14 +246,16 @@ async def _stage_items(db: AsyncSession, tenant: Tenant, run: OnboardingRun, now
     items.append(_item(run, "agent_settings", {"tone": pb["default_tone"], "language": "English", "instructions": pb["goal"],
                                                "handoff_keywords": ["human", "agent", "call me"]}, "ready",
                        "Tone and goal for your industry; change any of it before go-live.", now))
-    for topic in pb["faq_topics"]:
-        if topic in answers:
-            items.append(_item(run, "faq", {"topic": topic, "answer": answers[topic]}, "ready", "From your answer.", now))
+    for row in pb["faq_topics"]:
+        topic = row["topic"]
+        owner = _owner_answer_for(row, answers)
+        if owner is not None:
+            items.append(_item(run, "faq", {"topic": topic, "answer": owner}, "ready", "From your answer.", now))
         elif topic in ai_faq:
             items.append(_item(run, "faq", {"topic": topic, "answer": ai_faq[topic]}, "needs_review",
                                "Drafted from your website and answers. Check it.", now))
     # Topics with no answer and no AI draft get ONE retry item, never FAQ rows with an empty answer (O5).
-    unanswered = [t for t in pb["faq_topics"] if t not in answers and t not in ai_faq]
+    unanswered = [row["topic"] for row in pb["faq_topics"] if _owner_answer_for(row, answers) is None and row["topic"] not in ai_faq]
     if unanswered:
         items.append(_item(run, "faq_retry", {"topics": unanswered}, "needs_review",
                            "AI couldn't draft these FAQ answers. Retry, or add them under FAQs later.", now))

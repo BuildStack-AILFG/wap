@@ -23,7 +23,7 @@ export default function FeaturesPage() {
         breadcrumbs={[{ name: "Features", path: "/features" }]}
         overline="The platform"
         title="One workspace for every WhatsApp conversation, campaign and sale"
-        lead="From the first message to the final payment. Every feature works together, on the official WhatsApp Business Platform, so your team never has to switch tools."
+        lead="From the first message to the final payment. All the parts work together, on the official WhatsApp Business Platform, so your team never has to switch tools."
         actions={<><Link href="/signup" className={M.btnPrimary}>Start free trial <ArrowRight size={16} /></Link><Link href="/pricing" className={M.btnOutline}>See pricing</Link></>}
       />
       <Section overline="Explore" title="Pick a capability to see how it works">

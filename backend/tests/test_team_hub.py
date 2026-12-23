@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from app.services import team_hub
 from tests.conftest import db_session
@@ -58,11 +58,12 @@ async def test_customer_numbers_are_not_affected(wsa, meta):
     assert all((m.get("interactive") or {}).get("body", {}).get("text", "").find("Today:") == -1 for m in meta.sent)
 
 
-async def test_today_list_open_task_mark_done_and_note(wsa, meta):
+async def test_today_list_open_task_mark_done_and_note(wsa, meta, frozen_clock):
+    # frozen_clock: 10:00 Friday in Asia/Kolkata, so the 'due in 30 minutes' task is always due today (no real-clock dependency).
     me = await _register_rep(wsa)
     await wsa.inbound("Hello, I want pricing", from_="919811177777", name="Rahul Sharma")  # creates the lead
     contact = next(c for c in (await wsa.get("/contacts")).json()["items"] if c["phone"] == "919811177777")
-    due = (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat()
+    due = (frozen_clock + timedelta(minutes=30)).isoformat()
     r = await wsa.post("/team-hub/tasks", json={"title": "Call Rahul about pricing", "contact_id": contact["id"], "due_at": due, "user_id": me["user_id"]})
     assert r.status_code == 201, r.text
     task = r.json()

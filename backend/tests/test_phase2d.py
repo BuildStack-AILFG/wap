@@ -243,7 +243,7 @@ async def test_o8_feature_off_or_quota_refusal_is_not_counted(wsa, monkeypatch):
 # ---- O5: FAQ drafts that the AI couldn't write become ONE retry item, never FAQ rows with empty answers ----------------------
 
 from sqlalchemy import select  # noqa: E402
-from app.services.playbooks import get as get_playbook  # noqa: E402
+from app.services.playbooks import faq_topic_names, get as get_playbook  # noqa: E402
 from app.services.onboarding import AI_CALLS_SETTING  # noqa: E402
 from app.models.onboarding import OnboardingItem  # noqa: E402
 from app.services import entitlements  # noqa: E402
@@ -278,7 +278,7 @@ async def test_o5_ai_failure_creates_one_retry_item_and_no_empty_faqs(wsa, monke
         items = (await db.execute(select(OnboardingItem).where(OnboardingItem.run_id == uuid.UUID(run_id)))).scalars().all()
     assert not [i for i in items if i.type == "faq" and not (i.payload or {}).get("answer")], "no FAQ row may have an empty answer"
     retry = [i for i in items if i.type == "faq_retry"]
-    assert len(retry) == 1 and retry[0].payload["topics"] == get_playbook("clinic")["faq_topics"]
+    assert len(retry) == 1 and retry[0].payload["topics"] == faq_topic_names(get_playbook("clinic"))
 
 
 async def test_o5_retry_creates_faq_drafts_when_the_ai_answers(wsa, monkeypatch):
@@ -324,7 +324,7 @@ async def test_o5_retry_respects_the_ai_call_cap(wsa, monkeypatch):
 
 async def test_o5_retry_on_a_non_retry_item_is_refused(wsa, monkeypatch):
     from tests.test_phase2c_part1 import _fake_ai
-    _fake_ai(monkeypatch, {"faq": {t: "Yes, we can help." for t in get_playbook("clinic")["faq_topics"]}})
+    _fake_ai(monkeypatch, {"faq": {t: "Yes, we can help." for t in faq_topic_names(get_playbook("clinic"))}})
     await set_plan(wsa, "pro")
     run_id = await _new_run_for(wsa, industry="clinic", answers={})
     faq = (await _items(run_id, "faq"))[0]

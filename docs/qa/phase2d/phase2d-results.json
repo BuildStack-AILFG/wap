@@ -111,13 +111,13 @@
     "area": "O2",
     "name": "one pending send approval appears for the waiting campaign",
     "ok": true,
-    "evidence": "before 1, after 2"
+    "evidence": "before 0, after 1"
   },
   {
     "area": "O2",
     "name": "a repeated approval webhook adds nothing (idempotent)",
     "ok": true,
-    "evidence": "status 200, approvals 2"
+    "evidence": "status 200, approvals 1"
   },
   {
     "area": "O2",

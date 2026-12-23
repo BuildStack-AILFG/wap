@@ -110,7 +110,7 @@ export default function BillingTab() {
             {state.kind === "active" && <>Active until <b className="text-white">{dateOnly(state.ends_at)}</b> · {state.days_left} day{state.days_left === 1 ? "" : "s"} left</>}
             {state.kind === "trial" && (state.expired ? "Your trial has ended — choose a plan to continue" : <><b className="text-white">{state.days_left}</b> day{state.days_left === 1 ? "" : "s"} left in your trial</>)}
             {state.kind === "grace" && <>Ended {dateOnly(state.ends_at)} — renew now to keep your paid features</>}
-            {state.kind === "free" && "You're on the free plan. Upgrade to unlock every feature"}
+            {state.kind === "free" && "You're on the free plan. Upgrade to unlock more volume and AI features"}
             {state.kind === "custom" && "Managed by our team"}
           </p>
         </div>
@@ -148,7 +148,7 @@ export default function BillingTab() {
                 </>
               ) : <p className="mt-3 text-[24px] font-bold text-white">Let&apos;s talk</p>}
               <ul className="mt-4 flex-1 space-y-1.5 text-[13px] text-white/65">
-                {p.purchasable && <li className="flex gap-2 font-semibold text-white"><Check size={14} className="mt-0.5 shrink-0 text-brand" />Every feature included</li>}
+                {p.purchasable && <li className="flex gap-2 font-semibold text-white"><Check size={14} className="mt-0.5 shrink-0 text-brand" />Core product included</li>}
                 {QUOTA_LINES.map((l) => p.quotas[l.key] !== undefined && <li key={l.key} className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-brand" />{p.quotas[l.key] >= 999999 ? l.label(0).replace(/^0/, "Unlimited") : l.label(p.quotas[l.key])}</li>)}
               </ul>
               {q && (

@@ -304,8 +304,8 @@ async def test_one_setup_at_a_time_and_tenant_isolation(wsa, other):
 
 async def test_edit_and_regenerate_an_item(wsa, monkeypatch):
     from tests.test_phase2c_part1 import _fake_ai  # Phase 2D (O5): FAQ rows come from AI drafts; the fake model drafts every topic
-    from app.services.playbooks import get as _pb
-    _fake_ai(monkeypatch, {"faq": {t: "Mon to Fri, 10am to 6pm." for t in _pb("clinic")["faq_topics"]}})
+    from app.services.playbooks import faq_topic_names, get as _pb
+    _fake_ai(monkeypatch, {"faq": {t: "Mon to Fri, 10am to 6pm." for t in faq_topic_names(_pb("clinic"))}})
     await set_plan(wsa, "pro")
     run_id = await _new_run(wsa, consent=False, website_url=None, answers={}, upload=None, industry="clinic")
     await _drive(wsa, run_id)

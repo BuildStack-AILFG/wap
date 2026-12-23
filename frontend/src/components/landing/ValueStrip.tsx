@@ -6,7 +6,7 @@ import { SplitWords } from "@/components/landing/Reveal";
 export default function ValueStrip({ startPrice, trialDays }: { startPrice: number; trialDays: number }) {
   const items = [
     { icon: BadgeIndianRupee, title: `From ₹${startPrice.toLocaleString("en-IN")}/month`, body: "Clear published prices in rupees. No setup or build fee." },
-    { icon: LayoutGrid, title: "Every feature on every paid plan", body: "AI agent, follow-ups, lead scoring, flows and integrations. Plans differ only in volume." },
+    { icon: LayoutGrid, title: "The core product on every paid plan", body: "Shared inbox, broadcasts, chatbots and an AI agent. Higher plans add AI business automation and more volume." },
     { icon: CreditCard, title: `${trialDays}-day free trial, no card`, body: "Try the real product with your own WhatsApp number." },
     { icon: Rocket, title: "Live in minutes, not weeks", body: "Connect your number, import leads and switch on the AI yourself. We're on WhatsApp if you get stuck." },
     { icon: Receipt, title: "GST invoices", body: "Proper tax invoices for every payment, prepaid plans with no auto-debit." },
@@ -17,7 +17,7 @@ export default function ValueStrip({ startPrice, trialDays }: { startPrice: numb
       <div className={MARKETING.container}>
         <div className="mx-auto max-w-2xl text-center">
           <p className={MARKETING.overline}>Simple to buy, simple to start</p>
-          <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="Everything included. Nothing to set up for weeks." /></h2>
+          <h2 className={`${MARKETING.h2} mt-3`}><SplitWords text="The core product, nothing to set up for weeks." /></h2>
         </div>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map(({ icon: Icon, title, body }) => (

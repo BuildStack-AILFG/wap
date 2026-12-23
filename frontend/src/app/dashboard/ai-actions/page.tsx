@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Bot } from "lucide-react";
 import { Alert, Badge, Button, Card, Field, Page, PageHeader, Select, Spinner, useUi } from "@/components/ui/kit";
-import { aiActions, autopilot, errorMessage, type AiLogRow, type AiPending, type AiResult, type AutopilotSettings } from "@/lib/api";
+import { aiActions, autopilot, errorMessage, onboarding, type AiLogRow, type AiPending, type AiResult, type AutopilotSettings, type OnboardingItem } from "@/lib/api";
 import { useWorkspace } from "@/components/dashboard/WorkspaceContext";
+import { useHasFeature } from "@/components/dashboard/UpgradeGate";
+import { CONTACTS_WAIT_TEXT, contactsWaitLink, waitingForContacts } from "@/lib/onboardingWait";
 
 const TEXT_AREA = "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[13.5px] text-white placeholder:text-white/35 focus:outline-none focus:ring-1 focus:ring-white/30";
 
@@ -27,6 +30,8 @@ export default function AiActionsPage() {
   const [log, setLog] = useState<AiLogRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const hasPlaybooks = useHasFeature("playbooks");
+  const [waitingCampaigns, setWaitingCampaigns] = useState<OnboardingItem[]>([]);
 
   const [goal, setGoal] = useState("");
   const [language, setLanguage] = useState<"en" | "hi" | "hinglish">("hinglish");
@@ -40,10 +45,15 @@ export default function AiActionsPage() {
       setPending(p.items);
       setLog(l.items);
       if (manager) setSettings(await autopilot.settings());
+      // Only read onboarding when the plan has it (no gated call otherwise). Shows campaigns waiting for contacts.
+      if (manager && hasPlaybooks) {
+        const current = await onboarding.current();
+        setWaitingCampaigns((current.run?.items ?? []).filter(waitingForContacts));
+      }
     } catch (e) {
       setErr(errorMessage(e, "Could not load AI actions."));
     }
-  }, [manager]);
+  }, [manager, hasPlaybooks]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -91,6 +101,17 @@ export default function AiActionsPage() {
     <Page>
       <PageHeader icon={<Bot size={20} />} title="AI actions" subtitle="Drafts the AI wrote, changes waiting for your approval, and what the AI has done." />
       {err && <Alert tone="red">{err}</Alert>}
+
+      {waitingCampaigns.length > 0 && (
+        <Card className="mb-6">
+          <h3 className="mb-1 text-[14.5px] font-semibold text-white">First campaign on hold</h3>
+          {waitingCampaigns.map((item) => (
+            <p key={item.id} className="text-[13px] text-white/65">
+              {String(item.payload.name ?? "First campaign")}: {CONTACTS_WAIT_TEXT}. <Link href={contactsWaitLink(item).href} className="underline">{contactsWaitLink(item).label}</Link>
+            </p>
+          ))}
+        </Card>
+      )}
 
       {manager && settings && (
         <Card className="mb-6">

@@ -29,7 +29,7 @@ function usePlanBanner(): Banner | null {
       if (s.days_left <= 3) return { tone: "warn", text: `Your free trial ends in ${days}. Subscribe to keep your automations running.`, cta: "Choose a plan" };
       return { tone: "info", text: `Free trial: ${days} left. Analytics, reports, API and integrations unlock when you upgrade.`, cta: "See plans" };
     case "free":
-      return { tone: "info", text: "You're on the Free plan. Upgrade to unlock more contacts, campaigns and every feature.", cta: "See plans" };
+      return { tone: "info", text: "You're on the Free plan. Upgrade to unlock more contacts, campaigns and AI features.", cta: "See plans" };
     case "grace":
       return { tone: "danger", text: `Your ${workspace.plan_name} plan has ended. Renew now to keep your paid features.`, cta: "Renew plan" };
     case "active":

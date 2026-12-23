@@ -15,6 +15,11 @@ def get(industry: str) -> dict:
     return PLAYBOOKS.get(industry, PLAYBOOKS["other"])
 
 
+def faq_topic_names(pb: dict) -> list[str]:
+    """The FAQ topic names of a playbook, in order."""
+    return [row["topic"] for row in pb["faq_topics"]]
+
+
 def resolve_value(value: Any, today: date) -> Any:
     """A {days_ago: N} placeholder becomes an ISO date N days before `today`. Other values pass through."""
     if isinstance(value, dict) and "days_ago" in value:

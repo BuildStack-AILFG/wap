@@ -6,7 +6,8 @@ missing, and migration 0004 moves existing databases onto it once. After that th
 re-deploying never overwrites them. `frontend/src/lib/site/plans.ts` holds the same numbers as a fallback for the public site.
 
 Commercial model (modelled on Interakt): the trial is the full product with very limited outbound messaging and a few advanced features
-locked. Every paid plan unlocks every feature and differs only in volume, so upgrading is a question of "how much", never "which features".
+locked. Each higher paid plan keeps what the lower plans include and adds volume and some extra features (gated by feature keys), so upgrading is
+a question of "how much" and of "which features".
 """
 
 from __future__ import annotations

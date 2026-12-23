@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Alert, Badge, Button, Card, Field, Page, PageHeader, Select, Spinner, useUi } from "@/components/ui/kit";
+import Link from "next/link";
 import { errorMessage, onboarding, type GoLiveSummary, type OnboardingCurrent, type OnboardingItem, type OnboardingRun } from "@/lib/api";
+import { CONTACTS_WAIT_TEXT, contactsWaitLink, waitingForContacts } from "@/lib/onboardingWait";
 import { useWorkspace } from "@/components/dashboard/WorkspaceContext";
 
 const TEXT = "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[13.5px] text-white placeholder:text-white/35 focus:outline-none focus:ring-1 focus:ring-white/30";
@@ -18,6 +20,7 @@ const ANSWERS: [string, string][] = [
 
 function badge(item: OnboardingItem) {
   if (item.status === "wont_fit") return <Badge tone="gray">Won&apos;t fit your plan</Badge>;
+  if (waitingForContacts(item)) return <Badge tone="gray">Waiting for contacts</Badge>;
   if (item.status === "applied") return <Badge tone="green">Applied</Badge>;
   if (item.status === "disabled") return <Badge tone="gray">Off</Badge>;
   if (item.status === "needs_review") return <Badge tone="yellow">Needs review</Badge>;
@@ -196,6 +199,9 @@ export default function OnboardingPage() {
                           {badge(item)}
                         </div>
                         <p className="mt-1 text-[12.5px] text-white/55">{item.why}</p>
+                        {waitingForContacts(item) && (
+                          <p className="mt-2 text-[12.5px] text-white/70">{CONTACTS_WAIT_TEXT}. <Link href={contactsWaitLink(item).href} className="underline">{contactsWaitLink(item).label}</Link></p>
+                        )}
                         {editable && (
                           <textarea className={`${TEXT} mt-2`} rows={2} defaultValue={text} disabled={!manager || item.status === "applied"}
                             onBlur={(e) => e.target.value !== text && run("edit", () => onboarding.edit(item.id, item.type === "faq" ? { answer: e.target.value } : { text: e.target.value }))} />
