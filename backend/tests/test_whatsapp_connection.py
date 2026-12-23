@@ -36,6 +36,22 @@ async def test_duplicate_number_rejected_across_workspaces(ws, other, meta):
     assert r.status_code == 409
 
 
+async def test_reconnect_same_number_reuses_disconnected_row(wsa, meta):
+    """Disconnect keeps the row (it has chats). Reconnecting the same number must reuse it, not hit the unique constraint or a 409."""
+    await wsa.inbound("Hi")  # gives the number history, so disconnect is a soft disconnect
+    old = wsa.account
+    assert (await wsa.delete(f"/whatsapp/accounts/{old['id']}")).status_code == 204
+
+    again = await wsa.post("/whatsapp/accounts", json={"waba_id": old["waba_id"], "phone_number_id": wsa.phone_number_id, "access_token": meta.token, "app_secret": APP_SECRET})
+    assert again.status_code == 201, again.text
+    assert again.json()["id"] == old["id"] and again.json()["status"] == "connected"
+    assert again.json()["webhook_url"] != old["webhook_url"]  # fresh webhook key and verify token on reconnect
+
+    # the old chats and contacts are still linked to the reconnected number
+    assert (await wsa.get("/inbox/conversations")).json()["total"] == 1
+    assert (await wsa.get("/contacts")).json()["total"] == 1
+
+
 async def test_webhook_verification_handshake(wsa):
     key = wsa.account["webhook_url"].rsplit("/", 1)[1]
     ok = await wsa.client.get(f"/api/webhooks/whatsapp/{key}", params={"hub.mode": "subscribe", "hub.verify_token": wsa.account["verify_token"], "hub.challenge": "12345"})

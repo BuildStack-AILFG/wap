@@ -62,11 +62,18 @@ async def refresh_account(db: AsyncSession, account: WhatsAppAccount) -> None:
     await db.commit()
 
 
-async def _ensure_unique(db: AsyncSession, tenant_id: uuid.UUID, phone_number_id: str) -> None:
+async def _claim_number(db: AsyncSession, tenant_id: uuid.UUID, phone_number_id: str) -> WhatsAppAccount | None:
+    """Return the row to reuse for this number, or None if the number is free.
+
+    The DB enforces one row per phone_number_id, so a number this workspace disconnected earlier is reused in place (its chats and
+    contacts stay linked) instead of inserting a second row. A number that is live here or in another workspace raises 409."""
     existing = (await db.execute(select(WhatsAppAccount).where(WhatsAppAccount.phone_number_id == phone_number_id))).scalar_one_or_none()
-    if existing is not None:
-        who = "this workspace" if existing.tenant_id == tenant_id else "another workspace"
-        raise AccountError(f"This phone number is already connected to {who}.", 409)
+    if existing is None:
+        return None
+    if existing.tenant_id == tenant_id and existing.status == "disconnected":
+        return existing
+    who = "this workspace" if existing.tenant_id == tenant_id else "another workspace"
+    raise AccountError(f"This phone number is already connected to {who}.", 409)
 
 
 async def connect_manual(db: AsyncSession, tenant_id: uuid.UUID, *, waba_id: str, phone_number_id: str, access_token: str,
@@ -75,7 +82,7 @@ async def connect_manual(db: AsyncSession, tenant_id: uuid.UUID, *, waba_id: str
     settings = get_settings()
     if not app_secret and not settings.meta_app_secret:
         raise AccountError("Meta App Secret is required — it is used to verify that webhooks really come from Meta.")
-    await _ensure_unique(db, tenant_id, phone_number_id)
+    reuse = await _claim_number(db, tenant_id, phone_number_id)
 
     client = GraphClient(access_token)
     try:
@@ -83,11 +90,16 @@ async def connect_manual(db: AsyncSession, tenant_id: uuid.UUID, *, waba_id: str
     except GraphError as exc:
         raise AccountError(f"Meta rejected these credentials: {exc}", 400 if not exc.is_transient else 502) from exc
 
-    account = WhatsAppAccount(
-        tenant_id=tenant_id, waba_id=waba_id, phone_number_id=phone_number_id, access_token_enc=encrypt(access_token),
-        app_secret_enc=encrypt(app_secret) if app_secret else None, webhook_key=secrets.token_urlsafe(24),
-        verify_token=secrets.token_urlsafe(24), connection_type="manual", status="connected", settings={"app_id": app_id} if app_id else {},
-    )
+    account = reuse or WhatsAppAccount(tenant_id=tenant_id, phone_number_id=phone_number_id)
+    account.waba_id = waba_id
+    account.access_token_enc = encrypt(access_token)
+    account.app_secret_enc = encrypt(app_secret) if app_secret else None
+    account.webhook_key = secrets.token_urlsafe(24)
+    account.verify_token = secrets.token_urlsafe(24)
+    account.connection_type = "manual"
+    account.status = "connected"
+    account.last_error = None
+    account.settings = {"app_id": app_id} if app_id else {}
     apply_phone_info(account, info)
     account.last_synced_at = datetime.now(timezone.utc)
     db.add(account)
@@ -121,18 +133,23 @@ async def connect_embedded(db: AsyncSession, tenant_id: uuid.UUID, *, code: str,
         if not numbers:
             raise AccountError("Signup finished but no phone number was found on that WhatsApp account.", 400)
         phone_number_id = str(numbers[0]["id"])
-    await _ensure_unique(db, tenant_id, phone_number_id)
+    reuse = await _claim_number(db, tenant_id, phone_number_id)
     try:
         info = await client.get_phone_number(phone_number_id)
     except GraphError as exc:
         raise AccountError(f"Signup finished but the number could not be read: {exc}", 502) from exc
 
     pin = f"{secrets.randbelow(900000) + 100000}"
-    account = WhatsAppAccount(
-        tenant_id=tenant_id, waba_id=waba_id, phone_number_id=phone_number_id, access_token_enc=encrypt(token),
-        webhook_key=secrets.token_urlsafe(24), verify_token=secrets.token_urlsafe(24), connection_type="coexistence" if coexistence else "embedded",
-        status="connected", settings={} if coexistence else {"two_step_pin_enc": encrypt(pin)},
-    )
+    account = reuse or WhatsAppAccount(tenant_id=tenant_id, phone_number_id=phone_number_id)
+    account.waba_id = waba_id
+    account.access_token_enc = encrypt(token)
+    account.app_secret_enc = None
+    account.webhook_key = secrets.token_urlsafe(24)
+    account.verify_token = secrets.token_urlsafe(24)
+    account.connection_type = "coexistence" if coexistence else "embedded"
+    account.status = "connected"
+    account.last_error = None
+    account.settings = {} if coexistence else {"two_step_pin_enc": encrypt(pin)}
     apply_phone_info(account, info)
     account.last_synced_at = datetime.now(timezone.utc)
     db.add(account)
