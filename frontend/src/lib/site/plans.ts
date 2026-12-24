@@ -32,10 +32,11 @@ export type PlanInfo = {
 };
 
 export type FeatureKey = "ai_agent" | "conversation_analytics" | "campaign_reports" | "sales_reports" | "assignment_rules" | "api_access" | "integrations"
-  | "copilot" | "template_autopilot" | "revenue_autopilot" | "roi_dashboard" | "owner_briefing" | "playbooks" | "outcome_billing";
+  | "copilot" | "template_autopilot" | "revenue_autopilot" | "roi_dashboard" | "owner_briefing" | "playbooks" | "outcome_billing"
+  | "voice_notes" | "review_engine" | "ai_coach";
 
 /** Pro/Premium features. Locked unless the workspace's plan explicitly turns them on (a missing key counts as locked). */
-export const PRO_PREMIUM_FEATURES: readonly FeatureKey[] = ["copilot", "template_autopilot", "revenue_autopilot", "roi_dashboard", "owner_briefing", "playbooks", "outcome_billing"];
+export const PRO_PREMIUM_FEATURES: readonly FeatureKey[] = ["copilot", "template_autopilot", "revenue_autopilot", "roi_dashboard", "owner_briefing", "playbooks", "outcome_billing", "voice_notes", "review_engine", "ai_coach"];
 export const isProPremiumFeature = (key: FeatureKey) => (PRO_PREMIUM_FEATURES as readonly string[]).includes(key);
 
 /** What the free trial can and can't do (mirrors the trial row in the database). */
@@ -56,6 +57,9 @@ export const FEATURE_LABELS: Record<FeatureKey, { label: string; blurb: string }
   owner_briefing: { label: "Owner briefing", blurb: "A daily summary of your business on WhatsApp." },
   playbooks: { label: "Industry playbooks", blurb: "One-click setup for your industry." },
   outcome_billing: { label: "Outcome billing", blurb: "Pay per result instead of a flat monthly fee." },
+  voice_notes: { label: "Voice notes", blurb: "Listens to customer voice notes and lets the AI answer them." },
+  review_engine: { label: "Review engine", blurb: "Asks happy customers for a Google review and collects private feedback." },
+  ai_coach: { label: "AI coach", blurb: "A weekly report of what customers ask that your AI could not answer." },
 };
 
 export const PLANS: PlanInfo[] = [
@@ -94,7 +98,8 @@ export const TRIAL: TrialInfo = {
   days: TRIAL_DAYS,
   limits: { numbers: 1, seats: 3, contacts: 1000, campaign: 20, flows: 5, ai: 200, knowledge: 2 },
   features: { ai_agent: true, conversation_analytics: false, campaign_reports: false, sales_reports: false, assignment_rules: false, api_access: false, integrations: false,
-    copilot: false, template_autopilot: false, revenue_autopilot: false, roi_dashboard: false, owner_briefing: false, playbooks: false, outcome_billing: false },
+    copilot: false, template_autopilot: false, revenue_autopilot: false, roi_dashboard: false, owner_briefing: false, playbooks: false, outcome_billing: false,
+    voice_notes: false, review_engine: false, ai_coach: false },
 };
 
 /** Included in every plan, from Starter to Premium Plus, whatever the volume. */

@@ -36,7 +36,8 @@ export type PlanKind = "trial" | "free" | "active" | "grace" | "custom";
 export type PlanState = { kind: PlanKind; ends_at: string | null; days_left: number; expired: boolean };
 /** Keys of the plan feature switches (see backend/app/services/plan_catalog.py). */
 export type FeatureKey = "ai_agent" | "conversation_analytics" | "campaign_reports" | "sales_reports" | "assignment_rules" | "api_access" | "integrations"
-  | "copilot" | "template_autopilot" | "revenue_autopilot" | "roi_dashboard" | "owner_briefing" | "playbooks" | "outcome_billing";;
+  | "copilot" | "template_autopilot" | "revenue_autopilot" | "roi_dashboard" | "owner_briefing" | "playbooks" | "outcome_billing"
+  | "voice_notes" | "review_engine" | "ai_coach";
 export type MeWorkspace = Workspace & { plan_name: string; plan_state: PlanState; features: Partial<Record<FeatureKey, boolean>> };
 export type MeResponse = {
   user_id: string;
@@ -293,6 +294,8 @@ export type ConversationDetail = ConversationSummary & {
 export type ChatMessage = {
   id: string; direction: "in" | "out"; type: string; body: string | null; status: string; error: string | null; sender_type: string; sender_user_id: string | null;
   is_internal: boolean; has_media: boolean; media_mime: string | null; media_filename: string | null; payload: Record<string, unknown>;
+  /** Phase 3B: the transcript of a voice note (null for everything else). */
+  transcript: string | null; transcript_lang: string | null;
   created_at: string; sent_at: string | null; delivered_at: string | null; read_at: string | null;
 };
 export type SendBody = { type: "text" | "image" | "video" | "audio" | "document" | "template" | "note"; text?: string; media_id?: string; media_filename?: string; media_mime?: string; template_id?: string; variables?: Record<string, unknown>; keep_bot?: boolean };
@@ -867,6 +870,43 @@ export const revenueAutopilot = {
   saveSettings: (body: RevenueSettingsPatch) => request<unknown>("/revenue-autopilot/settings", { method: "PUT", body }),
   approveReview: (id: string) => request<{ ok: boolean; message?: string }>(`/revenue-autopilot/reviews/${id}/approve`, { method: "POST" }),
   rejectReview: (id: string) => request<{ ok: boolean; paused: boolean }>(`/revenue-autopilot/reviews/${id}/reject`, { method: "POST" }),
+};
+
+// ---- Phase 3B: review engine (Google review requests and private feedback) ----------------------------------------------
+export type ReviewStats = { requests_sent_30d: number; private_feedback_90d: number; link_clicks: number | null; link_clicks_note: string };
+export type ReviewOverview = {
+  title: string; description: string; category: string; frequency: string;
+  status: string; problem: string | null; problem_text: string | null;
+  template_id: string | null; first_batch_status: string; pending_review_id: string | null;
+  review_link: string | null; review_link_valid: boolean; stats: ReviewStats;
+};
+export const reviewEngine = {
+  overview: () => request<ReviewOverview>("/review-engine/overview"),
+  saveLink: (google_review_url: string) =>
+    request<{ google_review_url: string | null; valid: boolean }>("/review-engine/settings", { method: "PUT", body: { google_review_url } }),
+  chooseTemplate: (template_id: string) => request<{ ok: boolean }>("/review-engine/plays/review_request", { method: "PUT", body: { template_id } }),
+  approve: () => request<{ status: string; review_approval_id: string | null }>("/review-engine/plays/review_request/approve", { method: "POST" }),
+  pause: () => request<{ ok: boolean }>("/review-engine/plays/review_request/pause", { method: "POST" }),
+  revoke: () => request<{ ok: boolean }>("/review-engine/plays/review_request/revoke", { method: "POST" }),
+  approveReview: (id: string) => request<{ ok: boolean; message?: string }>(`/review-engine/reviews/${id}/approve`, { method: "POST" }),
+  rejectReview: (id: string) => request<{ ok: boolean; paused: boolean }>(`/review-engine/reviews/${id}/reject`, { method: "POST" }),
+};
+
+// ---- Phase 3B: AI coach (weekly report and draft FAQ suggestions) -------------------------------------------------------
+export type CoachTheme = { label: string; count: number; examples: string[] };
+export type CoachData = {
+  window: { from: string; to: string; days: number }; conversations: number; flagged_replies: number; themes: CoachTheme[];
+  slow_replies: { median_first_reply_minutes: number | null; replies_measured: number; unanswered_over_2h: number };
+  handling: { ai_messages: number; team_messages: number; ai_share: number | null }; ai_calls: number; ai_call_cap: number;
+};
+export type CoachSuggestion = { id: string; status: "draft" | "accepted" | "dismissed"; title: string | null; content: string | null; question: string | null; count: number | null; decided_at: string | null };
+export type CoachReport = { id: string; week_start: string; created_at: string | null; data: CoachData; suggestions?: CoachSuggestion[] };
+export const aiCoach = {
+  latest: () => request<{ report: CoachReport | null }>("/ai-coach/reports/latest"),
+  run: () => request<{ report: CoachReport }>("/ai-coach/run", { method: "POST" }),
+  edit: (id: string, body: { title?: string; content?: string }) => request<CoachSuggestion>(`/ai-coach/suggestions/${id}`, { method: "PATCH", body }),
+  accept: (id: string) => request<CoachSuggestion>(`/ai-coach/suggestions/${id}/accept`, { method: "POST" }),
+  dismiss: (id: string) => request<CoachSuggestion>(`/ai-coach/suggestions/${id}/dismiss`, { method: "POST" }),
 };
 
 // ---- smart onboarding (Phase 2B) -------------------------------------------------------------------------------------------------

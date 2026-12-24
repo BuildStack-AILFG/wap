@@ -196,6 +196,7 @@ async def settings(body: SettingsPatch, ctx: Ctx = Depends(require_manager), db=
 async def approve_review(approval_id: uuid.UUID, ctx: Ctx = Depends(require_manager), db=Depends(get_db)) -> dict:
     tenant = await _tenant(db, ctx)
     row = await _review(db, tenant, approval_id)
+    _refuse_while_paused(tenant)
     res = await tools.approve(db, tenant, approval_id, tools.Actor("user", ctx.user_id, ctx.role))
     if not res.ok:
         raise HTTPException(status_code=409, detail={"error": res.message, "code": res.error_code})
@@ -206,6 +207,7 @@ async def approve_review(approval_id: uuid.UUID, ctx: Ctx = Depends(require_mana
 async def reject_review(approval_id: uuid.UUID, ctx: Ctx = Depends(require_manager), db=Depends(get_db)) -> dict:
     tenant = await _tenant(db, ctx)
     row = await _review(db, tenant, approval_id)
+    _refuse_while_paused(tenant)
     key = row.args.get("play_key")
     res = await tools.reject(db, tenant, approval_id, tools.Actor("user", ctx.user_id, ctx.role))
     if not res.ok:
@@ -214,9 +216,18 @@ async def reject_review(approval_id: uuid.UUID, ctx: Ctx = Depends(require_manag
     return {"ok": True, "play_key": key, "paused": True}
 
 
+PAUSED_REVIEW_TEXT = "Autopilot is paused, so this review stays pending. It shows again here when autopilot is on."
+
+
+def _refuse_while_paused(tenant: Tenant) -> None:
+    """A review decided while Pause all is on stays pending: nothing is run, rejected or failed, and it shows again on unpause."""
+    if engine.cfg(tenant)["paused_all"]:
+        raise HTTPException(status_code=409, detail={"error": PAUSED_REVIEW_TEXT, "code": "autopilot_paused"})
+
+
 async def _review(db, tenant: Tenant, approval_id: uuid.UUID) -> AiPendingAction:
     row = (await db.execute(select(AiPendingAction).where(AiPendingAction.id == approval_id, AiPendingAction.tenant_id == tenant.id,
-                                                          AiPendingAction.tool == "run_play"))).scalar_one_or_none()
+                                                          AiPendingAction.tool.in_(("run_play", "run_review_request"))))).scalar_one_or_none()
     if row is None:
         raise HTTPException(status_code=404, detail={"error": "That review does not exist."})
     return row

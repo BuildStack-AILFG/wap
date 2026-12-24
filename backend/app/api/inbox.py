@@ -168,6 +168,7 @@ def _msg_out(m: Message) -> dict:
         "id": str(m.id), "direction": m.direction, "type": m.type, "body": m.body, "status": m.status, "error": m.error, "sender_type": m.sender_type,
         "sender_user_id": str(m.sender_user_id) if m.sender_user_id else None, "is_internal": m.is_internal, "has_media": bool(m.media_id),
         "media_mime": m.media_mime, "media_filename": m.media_filename, "payload": {k: v for k, v in (m.payload or {}).items() if k != "components"},
+        "transcript": m.transcript, "transcript_lang": m.transcript_lang,
         "created_at": _iso(m.created_at), "sent_at": _iso(m.sent_at), "delivered_at": _iso(m.delivered_at), "read_at": _iso(m.read_at),
     }
 

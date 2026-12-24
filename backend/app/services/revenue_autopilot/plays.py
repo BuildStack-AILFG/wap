@@ -22,7 +22,7 @@ from app.models.contact import Contact
 from app.models.conversation import Conversation
 from app.models.pipeline import Deal, PipelineStage
 from app.models.tenant import Tenant
-from app.services import team_hub
+from app.services import review_engine, team_hub
 
 LIMIT = 500          # rows any audience query may return (bounded so a scan stays cheap)
 EARLY_STAGE_MAX_PROBABILITY = 50
@@ -40,9 +40,18 @@ class PlaySpec:
     freq_window_days: int = 30          # used when freq_kind == "contact"
     freq_spacing_hours: int = 0         # used when freq_kind == "ref": minimum gap between two sends for the same item
     description: str = ""
+    feature: str = "revenue_autopilot"  # the plan feature this play needs (Phase 3B: review_request needs review_engine)
+    tool: str = "run_play"              # the executor tool that runs it (review_request has its own: run_review_request)
 
 
 PLAYS: dict[str, PlaySpec] = {
+    # Phase 3B. Same framework as the other plays: standing authorization, first-batch review, caps, quiet hours and the 72h contact gap.
+    "review_request": PlaySpec(
+        key="review_request", title="Review request", category="MARKETING", variables=("first_name", "review_link"),
+        defaults={"after_hours": 24}, freq_kind="contact", freq_max=1, freq_window_days=90,
+        feature="review_engine", tool="run_review_request",
+        description="Asks every customer who paid, or whose deal was won, for a Google review with your review link. At most once per customer every 90 days.",
+    ),
     "payment_recovery": PlaySpec(
         key="payment_recovery", title="Payment recovery", category="UTILITY", variables=("first_name", "amount", "link"),
         defaults={"after_hours": 24}, freq_kind="ref", freq_max=2, freq_spacing_hours=48,
@@ -50,8 +59,8 @@ PLAYS: dict[str, PlaySpec] = {
     ),
     "lead_followup": PlaySpec(
         key="lead_followup", title="Lead follow-up", category="MARKETING", variables=("first_name", "offer"),
-        defaults={"quiet_hours": 24, "deal_idle_days": 3}, freq_kind="contact", freq_max=2, freq_window_days=14,
-        description="Follows up with a lead who went quiet after a reply, or an early deal with no activity. Inside the 24h window the AI writes the reply; outside it, an approved marketing template.",
+        defaults={"quiet_hours": 4, "deal_idle_days": 3}, freq_kind="contact", freq_max=2, freq_window_days=14,
+        description="Follows up with a lead who went quiet for 4 hours after a reply, or an early deal with no activity. The first follow-up inside the 24h window is written by the AI agent; if the lead is still quiet once the window has closed, the next follow-up is an approved marketing template.",
     ),
     "win_back": PlaySpec(
         key="win_back", title="Win-back", category="MARKETING", variables=("first_name", "offer"),
@@ -223,7 +232,35 @@ async def _renewal(db, tenant, settings, now) -> list[Candidate]:
     return out
 
 
-AUDIENCE = {"payment_recovery": _payment_recovery, "lead_followup": _lead_followup, "win_back": _win_back, "renewal_reminder": _renewal}
+REVIEW_LOOKBACK_DAYS = 30  # only paid links and won deals from the last 30 days: switching the play on never mails the whole history
+
+
+async def _review_request(db, tenant, settings, now) -> list[Candidate]:
+    """Customers whose payment link was paid, or whose deal was marked won, at least `after_hours` ago. Everyone found gets the
+    same message with the same review link: nothing here reads a rating or a reply (Google policy, see review_engine)."""
+    cutoff = now - timedelta(hours=int(settings["after_hours"]))
+    since = now - timedelta(days=REVIEW_LOOKBACK_DAYS)
+    link = review_engine.review_url(tenant)
+    paid = (await db.execute(select(PaymentLink, Contact).join(Contact, Contact.id == PaymentLink.contact_id).where(
+        PaymentLink.tenant_id == tenant.id, PaymentLink.status == "paid", PaymentLink.paid_at.is_not(None),
+        PaymentLink.paid_at <= cutoff, PaymentLink.paid_at > since, Contact.tenant_id == tenant.id, Contact.opted_out.is_(False),
+    ).order_by(PaymentLink.paid_at).limit(LIMIT))).all()
+    won = (await db.execute(select(Deal, Contact).join(Contact, Contact.id == Deal.contact_id).where(
+        Deal.tenant_id == tenant.id, Deal.status == "won", Deal.closed_at.is_not(None),
+        Deal.closed_at <= cutoff, Deal.closed_at > since, Contact.tenant_id == tenant.id, Contact.opted_out.is_(False),
+    ).order_by(Deal.closed_at).limit(LIMIT))).all()
+    out: list[Candidate] = []
+    seen: set = set()
+    for _, contact in [*paid, *won]:
+        if contact.id in seen:
+            continue
+        seen.add(contact.id)
+        out.append(Candidate(contact, "contact", str(contact.id), {"first_name": first_name(contact.name), "review_link": link}))
+    return out
+
+
+AUDIENCE = {"payment_recovery": _payment_recovery, "lead_followup": _lead_followup, "win_back": _win_back, "renewal_reminder": _renewal,
+            "review_request": _review_request}
 
 
 async def audience(db: AsyncSession, tenant: Tenant, key: str, settings: dict, now: datetime) -> list[Candidate]:

@@ -59,6 +59,10 @@ def _features(plan_id: str) -> dict[str, bool]:
 def test_existing_plans_are_all_present():
     assert {p["id"] for p in PLANS} >= set(SNAPSHOT)
 
+# Phase 3B allows exactly these new keys on top of the snapshot: the voice quota, and the three new feature switches.
+PHASE3B_QUOTA_KEYS = ("voice_minutes_per_month",)
+PHASE3B_FEATURE_KEYS = ("voice_notes", "review_engine", "ai_coach")
+
 
 def test_prices_quotas_and_flags_unchanged():
     for plan_id, snap in SNAPSHOT.items():
@@ -66,8 +70,8 @@ def test_prices_quotas_and_flags_unchanged():
         assert (p["price_monthly"], p["price_quarterly"], p["price_yearly"]) == snap["price"], plan_id
         assert p["is_public"] is snap["public"], plan_id
         assert p["is_default_trial"] is snap["trial"], plan_id
-        # Phase 2D adds one quota key, max_templates (tested separately below). Every other quota must match the snapshot exactly.
-        assert {k: v for k, v in p["quotas"].items() if k != "max_templates"} == snap["quotas"], plan_id
+        # Phase 2D adds max_templates and Phase 3B adds voice_minutes_per_month (tested below). Every other quota must match the snapshot exactly.
+        assert {k: v for k, v in p["quotas"].items() if k not in ("max_templates", *PHASE3B_QUOTA_KEYS)} == snap["quotas"], plan_id
 
 
 # Phase 2D: max_templates is the only quota key added since the snapshot was taken.
@@ -258,3 +262,16 @@ def test_migrations_downgrade_then_upgrade_again():
         feats = c.execute(sa.text("SELECT features FROM plans WHERE id='growth'")).scalar_one()
         assert feats["copilot"] is False and feats["ai_agent"] is True
     eng.dispose()
+
+
+def test_phase3b_keys_are_on_for_pro_and_premium_and_explicitly_off_elsewhere():
+    from app.services.plan_catalog import PLANS
+    for p in PLANS:
+        for key in PHASE3B_FEATURE_KEYS:
+            assert p["features"].get(key) is (p["id"] in ("pro", "premium")), f"{p['id']}.{key}"
+
+
+def test_voice_minutes_quota_per_plan():
+    expected = {"pro": 300, "premium": 1000}
+    for p in __import__("app.services.plan_catalog", fromlist=["PLANS"]).PLANS:
+        assert p["quotas"]["voice_minutes_per_month"] == expected.get(p["id"], 0), p["id"]

@@ -1,0 +1,56 @@
+[
+  {
+    "area": "voice",
+    "name": "inbox shows the transcript under the voice note",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "voice",
+    "name": "AI replied to the transcript as text",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "reviews",
+    "name": "Reviews card shows on AI actions for premium",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "reviews",
+    "name": "owner saves a valid Google review link (validated server-side)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "coach",
+    "name": "report shows with at least one draft FAQ",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "coach",
+    "name": "accepting a draft adds one knowledge source (through the executor)",
+    "ok": true,
+    "evidence": "1 -> 2"
+  },
+  {
+    "area": "gates",
+    "name": "starter sees the upgrade screen",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "gates",
+    "name": "growth sees the upgrade screen",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "gates",
+    "name": "pro can open the coach (200)",
+    "ok": true,
+    "evidence": ""
+  }
+]

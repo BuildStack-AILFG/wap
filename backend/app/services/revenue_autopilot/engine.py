@@ -37,7 +37,7 @@ from app.models.conversation import Conversation, Message
 from app.models.tenant import Tenant
 from app.models.template import WhatsAppTemplate
 from app.models.whatsapp_account import WhatsAppAccount
-from app.services import broadcasts, entitlements, outbound_webhooks, send_eligibility, team_hub
+from app.services import broadcasts, entitlements, outbound_webhooks, review_engine, send_eligibility, team_hub
 from app.services.ai import agent as ai_agent
 from app.services.revenue_autopilot import plays as P
 from app.services.revenue_autopilot import (
@@ -55,6 +55,8 @@ SENT_OUTCOMES = ("queued", "sent", "delivered", "read", "replied", "paid")   # r
 CAP_REASONS = {"daily_cap", "monthly_budget"}                                  # counted, never written as a row
 
 PROBLEM_TEXT = {
+    "review_link_missing": "Add your Google review link first (Reviews card).",
+    "review_template_missing_private_offer": "The review template must offer \"Tell us privately\". Edit the template or choose another.",
     "paused_all": "All autopilot is paused.",
     "not_set_up": "This play is not set up yet.",
     "disabled": "This play is switched off.",
@@ -259,7 +261,24 @@ async def static_problem(db: AsyncSession, tenant: Tenant, play: AutopilotPlay |
         return "needs_reapproval"
     if tpl.status != "approved" or tpl.category != P.PLAYS[play.play_key].category:
         return "template_not_approved"
+    if play.play_key == "review_request":  # Phase 3B: the review link must be valid, and every customer must see the private option
+        if not review_engine.valid_review_url(review_engine.review_url(tenant)):
+            return "review_link_missing"
+        if review_engine.PRIVATE_PHRASE not in (tpl.body or "").lower():
+            return "review_template_missing_private_offer"
     return None
+
+
+REVENUE_KEYS = [k for k, s in P.PLAYS.items() if s.feature == FEATURE]  # the revenue page lists these; review_request has its own card
+
+
+async def revenue_play_keys(db: AsyncSession, tenant: Tenant) -> list[str]:
+    return [k for k in REVENUE_KEYS if await entitlements.has_feature(db, tenant, FEATURE)]
+
+
+async def enabled_play_keys(db: AsyncSession, tenant: Tenant) -> list[str]:
+    """The plays this plan includes (revenue_autopilot or review_engine, per play). Each play is gated by its own feature key."""
+    return [key for key, spec in P.PLAYS.items() if await entitlements.has_feature(db, tenant, spec.feature)]
 
 
 async def authorization_problem(db: AsyncSession, tenant: Tenant, play: AutopilotPlay | None) -> str | None:
@@ -326,13 +345,20 @@ class Item:
 
 
 async def _history(db: AsyncSession, tenant: Tenant, now: datetime) -> dict:
-    since = now - timedelta(days=31)
+    # Phase 3B: long enough for the longest frequency window (review_request: 90 days), not just the 31 days the 3A plays needed.
+    since = now - timedelta(days=max(31, max(s.freq_window_days for s in P.PLAYS.values())))
     rows = (await db.execute(select(AutopilotSend.contact_id, AutopilotSend.play_key, AutopilotSend.ref_id, AutopilotSend.sent_at,
                                     AutopilotSend.outcome, AutopilotSend.cost_estimate).where(
         AutopilotSend.tenant_id == tenant.id, AutopilotSend.sent_at >= since, AutopilotSend.outcome.in_(SENT_OUTCOMES)))).all()
     skips = (await db.execute(select(AutopilotSend.contact_id, AutopilotSend.play_key, AutopilotSend.skipped_reason).where(
         AutopilotSend.tenant_id == tenant.id, AutopilotSend.sent_at >= now - timedelta(hours=24), AutopilotSend.outcome == "skipped"))).all()
     return {"rows": rows, "recent_skips": {(c, k, r) for c, k, r in skips}}
+
+
+def _followed_since_inbound(times: list, conv) -> bool:
+    """True when an autopilot follow-up already went to this customer after their last message."""
+    last_in = conv.last_inbound_at if conv is not None else None
+    return last_in is not None and any(t > last_in for t in times)
 
 
 async def plan(db: AsyncSession, tenant: Tenant, key: str, play: AutopilotPlay | None, now: datetime, *, use_caps: bool) -> dict:
@@ -401,8 +427,12 @@ async def plan(db: AsyncSession, tenant: Tenant, key: str, play: AutopilotPlay |
                 times = [t for t in per_contact_play.get((cid, key), []) if now - t < timedelta(days=spec.freq_window_days)]
                 if len(times) >= spec.freq_max:
                     reason = "frequency_cap"
+        conv = convs.get(cid)
+        if reason is None and key == "lead_followup" and conv is not None and messaging.window_open(conv, now) \
+                and _followed_since_inbound(per_contact_play.get((cid, key), []), conv):
+            # The AI follow-up already went out after this customer's last message. The next one waits for the window to close.
+            reason = "waiting_for_window_close"
         if reason is None:
-            conv = convs.get(cid)
             in_window = bool(key == "lead_followup" and conv is not None and messaging.window_open(conv, now))
             mode = "ai" if in_window else "template"
             # The template and the number block sending only. The scan and preview still count the audience without them.
@@ -551,7 +581,7 @@ async def cancel_queued_for_contact(db: AsyncSession, contact_id: uuid.UUID) -> 
 
 async def open_review(db: AsyncSession, tenant: Tenant, key: str) -> AiPendingAction | None:
     return (await db.execute(select(AiPendingAction).where(
-        AiPendingAction.tenant_id == tenant.id, AiPendingAction.tool == "run_play", AiPendingAction.status == "pending",
+        AiPendingAction.tenant_id == tenant.id, AiPendingAction.tool == P.PLAYS[key].tool, AiPendingAction.status == "pending",
         AiPendingAction.args["play_key"].as_string() == key, AiPendingAction.args["first_batch"].as_boolean().is_(True),
     ).order_by(AiPendingAction.created_at.desc()).limit(1))).scalar_one_or_none()
 
@@ -614,7 +644,7 @@ async def ensure_first_batch_review(db: AsyncSession, tenant: Tenant, play: Auto
     if not prev["first"]:
         return None  # nobody eligible yet: the review waits until there is someone to show
     args = {"play_key": play.play_key, "first_batch": True, "eligible": prev["plan"]["eligible"], "preview": prev["first"]}
-    return await tools.execute(db, tenant, tools.Actor("system"), "run_play", args, force_approval=True)
+    return await tools.execute(db, tenant, tools.Actor("system"), P.PLAYS[play.play_key].tool, args, force_approval=True)
 
 
 async def pause_play(db: AsyncSession, tenant: Tenant, key: str) -> None:
@@ -643,7 +673,8 @@ async def on_review_rejected(db: AsyncSession, tenant: Tenant, key: str) -> None
 async def scan(db: AsyncSession, tenant: Tenant, now: datetime) -> dict:
     out: dict[str, Any] = {}
     total = 0
-    for key, spec in P.PLAYS.items():
+    for key in await revenue_play_keys(db, tenant):
+        spec = P.PLAYS[key]
         play = await play_row(db, tenant.id, key)
         p = await plan(db, tenant, key, play, now, use_caps=False)
         sends = [i for i in p["items"] if i.action == "send"]
@@ -759,7 +790,8 @@ async def overview(db: AsyncSession, tenant: Tenant, now: datetime) -> dict:
     plays_rows = {p.play_key: p for p in (await db.execute(select(AutopilotPlay).where(AutopilotPlay.tenant_id == tenant.id))).scalars().all()}
     month0 = _month_start(now, tz)
     views = []
-    for key, spec in P.PLAYS.items():
+    for key in REVENUE_KEYS:
+        spec = P.PLAYS[key]
         play = plays_rows.get(key)
         problem = await static_problem(db, tenant, play) if play else "not_set_up"
         if play and play.status == "active" and problem is None:
@@ -830,7 +862,7 @@ async def run_tenant(tenant_id: uuid.UUID, now: datetime | None = None) -> dict:
     out: dict[str, Any] = {"runs": 0, "scanned": False}
     async with db_session.async_session_factory() as db:
         tenant = await db.get(Tenant, tenant_id)
-        if tenant is None or not await entitlements.has_feature(db, tenant, FEATURE):
+        if tenant is None or not await enabled_play_keys(db, tenant):
             return out
         c = cfg(tenant)
         if _due(c["last_scan_at"], SCAN_EVERY, now):
@@ -844,7 +876,7 @@ async def run_tenant(tenant_id: uuid.UUID, now: datetime | None = None) -> dict:
             await outbound_webhooks.emit(tenant.id, "autopilot_paused", {"reason": "quality_red"})
             log.warning("revenue autopilot paused for tenant %s: number quality RED", tenant.id)
         await db.commit()
-        for key in P.PLAYS:
+        for key in await enabled_play_keys(db, tenant):
             play = await play_row(db, tenant.id, key)
             if play is None or not play.enabled:
                 continue
@@ -855,7 +887,7 @@ async def run_tenant(tenant_id: uuid.UUID, now: datetime | None = None) -> dict:
                 continue
             if not _due((play.settings or {}).get("last_run_at"), PLAY_RUN_EVERY, now):
                 continue
-            await tools.execute(db, tenant, tools.Actor("system"), "run_play", {"play_key": key})
+            await tools.execute(db, tenant, tools.Actor("system"), P.PLAYS[key].tool, {"play_key": key})
             out["runs"] += 1
     return out
 

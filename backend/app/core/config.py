@@ -57,6 +57,12 @@ class Settings(BaseSettings):
     openai_api_base: str = "https://api.openai.com"
     xai_api_base: str = "https://api.x.ai"
     groq_api_base: str = "https://api.groq.com/openai"
+    # Phase 3B voice notes: speech-to-text. A workspace key for OpenAI or Groq is used first (BYOK); otherwise the platform key below.
+    # STT_PLATFORM_PROVIDER is "openai" or "groq". Whisper models: whisper-1 on OpenAI, whisper-large-v3-turbo on Groq.
+    stt_platform_provider: str = "openai"
+    stt_platform_api_key: str = ""
+    stt_openai_model: str = "whisper-1"
+    stt_groq_model: str = "whisper-large-v3-turbo"
     ai_gateway_api_base: str = "https://ai-gateway.vercel.sh"
     ai_gateway_api_key: str = ""
     ai_gateway_model: str = "anthropic/claude-sonnet-5.5"

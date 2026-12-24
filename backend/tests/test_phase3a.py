@@ -26,7 +26,7 @@ from app.models.whatsapp_account import WhatsAppAccount
 from app.services.whatsapp import messaging
 from app.services.revenue_autopilot import engine
 from app.services.revenue_autopilot import plays as P
-from app.services.tools import Actor, execute
+from app.services.tools import Actor, approve as approve_tool, execute
 from app.services.ai import agent as ai_agent
 from tests.conftest import FROZEN_NOW, db_session
 from tests.test_plans_admin import set_plan  # noqa: F401
@@ -712,13 +712,151 @@ async def test_scheduler_tick_runs_the_autopilot_job(wsa, frozen_clock):
     assert "revenue_autopilot" in stats
 
 
-def test_migration_0015_is_the_single_head():
+def test_migration_0016_is_the_single_head():
     from alembic.config import Config
     from alembic.script import ScriptDirectory
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
     script = ScriptDirectory.from_config(Config(str(root / "alembic.ini")))
-    assert script.get_heads() == ["0015"]
-    assert script.get_revision("0015").down_revision == "0014"
+    # Phase 3B moved the head to 0016 (its down_revision is 0015). This line changed in Phase 3B; the 0015 check moved with it.
+    assert script.get_heads() == ["0016"]
+    assert script.get_revision("0016").down_revision == "0015"
 
 
+
+
+# ---- Phase 3B, Part 0: 3A follow-ups ------------------------------------------------------------------------------------------------
+
+async def test_lead_followup_default_quiet_period_is_4_hours(wsa, meta, frozen_clock):
+    await _premium(wsa)
+    await _template(wsa, "lead_default", category="MARKETING", body="Hi {{1}}, {{2}}", status="approved")
+    await wsa.put("/revenue-autopilot/plays/lead_followup", json={"template_id": await _tpl_id(wsa, "lead_default")})
+    too_soon = await _contact(wsa, "Three Hours")
+    await _conv(wsa, too_soon, last_inbound=_ago(hours=4), last_message=_ago(hours=3))
+    quiet_enough = await _contact(wsa, "Five Hours")
+    await _conv(wsa, quiet_enough, last_inbound=_ago(hours=6), last_message=_ago(hours=5))
+    async with await db_session() as db:
+        tenant = await db.get(Tenant, await _tid(wsa))
+        play = await engine.play_row(db, tenant.id, "lead_followup")
+        p = await engine.plan(db, tenant, "lead_followup", play, FROZEN_NOW, use_caps=False)
+    assert {i.cand.contact.id for i in p["items"] if i.action == "send"} == {quiet_enough}
+
+
+async def test_lead_second_follow_up_is_the_template_once_the_window_has_closed(wsa, meta, frozen_clock):
+    await _premium(wsa)
+    await _template(wsa, "lead_second", category="MARKETING", body="Hi {{1}}, {{2}}", status="approved")
+    await wsa.put("/revenue-autopilot/plays/lead_followup", json={"template_id": await _tpl_id(wsa, "lead_second")})
+    cid = await _contact(wsa, "Second Follow Up")
+    inbound = FROZEN_NOW - timedelta(hours=80)
+    await _conv(wsa, cid, last_inbound=inbound, last_message=inbound + timedelta(hours=1))
+    async with await db_session() as db:  # the AI follow-up that went out one hour after the customer's message
+        tenant = await db.get(Tenant, await _tid(wsa))
+        play = await engine.ensure_play(db, tenant, "lead_followup")
+        db.add(AutopilotSend(tenant_id=tenant.id, play_key="lead_followup", contact_id=cid, ref_type="contact", ref_id=str(cid),
+                             authorization_id=play.id, in_window=True, cost_estimate=0, sent_at=inbound + timedelta(hours=1), outcome="sent"))
+        await db.commit()
+        # 5 hours after the customer's message the 72-hour contact gap (from the first follow-up) still holds the contact back
+        early = await engine.plan(db, tenant, "lead_followup", play, inbound + timedelta(hours=5), use_caps=False)
+        late = await engine.plan(db, tenant, "lead_followup", play, FROZEN_NOW, use_caps=False)
+    gap_item = [i for i in early["items"] if i.cand.contact.id == cid][0]
+    assert gap_item.action == "skip" and gap_item.reason == "contact_gap"
+    item = [i for i in late["items"] if i.cand.contact.id == cid][0]
+    assert item.action == "send" and item.mode == "template"  # window closed: the marketing template, never free text
+
+
+def test_followed_since_inbound_only_counts_follow_ups_after_the_last_message():
+    class C:
+        last_inbound_at = FROZEN_NOW - timedelta(hours=2)
+    assert engine._followed_since_inbound([FROZEN_NOW - timedelta(hours=1)], C) is True
+    assert engine._followed_since_inbound([FROZEN_NOW - timedelta(hours=3)], C) is False
+    assert engine._followed_since_inbound([], C) is False
+    assert engine._followed_since_inbound([FROZEN_NOW], None) is False
+
+
+async def test_a_review_decided_while_paused_stays_pending_and_shows_again(wsa, meta, frozen_clock):
+    await _premium(wsa)
+    await _template(wsa, "pay_pending")
+    await _link(wsa, await _contact(wsa, "Pending Name"), created_at=_ago(hours=30), tag="pp")
+    await wsa.put("/revenue-autopilot/plays/payment_recovery", json={"template_id": await _tpl_id(wsa, "pay_pending")})
+    assert (await wsa.post("/revenue-autopilot/plays/payment_recovery/approve")).status_code == 200
+    reviews = [x for x in await _reviews(wsa) if x.args.get("play_key") == "payment_recovery"]
+    assert len(reviews) == 1
+    rid = reviews[0].id
+    assert (await wsa.post("/revenue-autopilot/pause-all", json={"paused": True, "reason": "owner"})).status_code == 200
+    assert (await wsa.post(f"/revenue-autopilot/reviews/{rid}/approve")).status_code == 409
+    assert (await wsa.post(f"/revenue-autopilot/reviews/{rid}/reject")).status_code == 409
+    await _run_now(wsa)
+    async with await db_session() as db:
+        assert (await db.get(AiPendingAction, rid)).status == "pending"  # not failed, not rejected, not executed
+    assert meta.sent == []
+    plays = {p["key"]: p for p in (await wsa.get("/revenue-autopilot/overview")).json()["plays"]}
+    assert plays["payment_recovery"]["review_approval_id"] == str(rid)
+    assert (await wsa.post("/revenue-autopilot/pause-all", json={"paused": False, "reason": "owner"})).status_code == 200
+    plays = {p["key"]: p for p in (await wsa.get("/revenue-autopilot/overview")).json()["plays"]}
+    assert plays["payment_recovery"]["review_approval_id"] == str(rid)  # the same review is shown again
+    assert (await wsa.post(f"/revenue-autopilot/reviews/{rid}/approve")).status_code == 200
+    await _run_now(wsa)
+    assert len(meta.sent) == 1
+
+
+async def test_a_review_created_while_paused_is_pending_until_unpaused(wsa, meta, frozen_clock):
+    await _premium(wsa)
+    await _template(wsa, "pay_created_paused")
+    await _link(wsa, await _contact(wsa, "Paused Create"), created_at=_ago(hours=30), tag="pc")
+    await wsa.put("/revenue-autopilot/plays/payment_recovery", json={"template_id": await _tpl_id(wsa, "pay_created_paused")})
+    assert (await wsa.post("/revenue-autopilot/pause-all", json={"paused": True, "reason": "owner"})).status_code == 200
+    assert (await wsa.post("/revenue-autopilot/plays/payment_recovery/approve")).status_code == 200
+    reviews = [x for x in await _reviews(wsa) if x.args.get("play_key") == "payment_recovery"]
+    assert len(reviews) == 1 and reviews[0].status == "pending"
+    await _run_now(wsa)
+    assert meta.sent == []
+    plays = {p["key"]: p for p in (await wsa.get("/revenue-autopilot/overview")).json()["plays"]}
+    assert plays["payment_recovery"]["review_approval_id"] == str(reviews[0].id)
+
+
+async def test_approving_a_pending_run_play_that_sends_does_not_break(wsa, meta, frozen_clock):
+    """Regression for core.approve: a handler that commits (run_play sends) must not expire the row that approve() reads next.
+    Without the fix in core.approve, this raises MissingGreenlet (the 500 seen in browser QA)."""
+    await _premium(wsa)
+    await _template(wsa, "pay_reg")
+    await _link(wsa, await _contact(wsa, "Regression Name"), created_at=_ago(hours=30), tag="rg")
+    await wsa.put("/revenue-autopilot/plays/payment_recovery", json={"template_id": await _tpl_id(wsa, "pay_reg")})
+    await _approve_with_review(wsa, "payment_recovery")  # active, first batch approved, nothing sent yet
+    assert meta.sent == []
+    async with await db_session() as db:
+        tenant = await db.get(Tenant, await _tid(wsa))
+        r = await execute(db, tenant, Actor("system"), "run_play", {"play_key": "payment_recovery"}, force_approval=True)
+        await db.commit()
+        approval_id = r.approval_id
+    async with await db_session() as db:
+        tenant = await db.get(Tenant, await _tid(wsa))
+        res = await approve_tool(db, tenant, approval_id, Actor("user", uuid.UUID(wsa.user_id), "owner"))
+    assert res.ok, res.message
+    assert len(meta.sent) == 1
+
+
+async def test_approving_a_run_play_review_that_is_refused_does_not_break(wsa, meta, frozen_clock):
+    """Regression for core.approve. A run_play handler that is refused raises ToolError; the executor then rolls back, which
+    expires every loaded row. core.approve must not read the expired row afterwards. Without the fix this raises
+    MissingGreenlet (the 500 seen in browser QA)."""
+    await _premium(wsa)
+    await _template(wsa, "pay_refused")
+    await _link(wsa, await _contact(wsa, "Refused Name"), created_at=_ago(hours=30), tag="rf")
+    await wsa.put("/revenue-autopilot/plays/payment_recovery", json={"template_id": await _tpl_id(wsa, "pay_refused")})
+    await _approve_with_review(wsa, "payment_recovery")  # active, first batch approved
+    async with await db_session() as db:
+        tenant = await db.get(Tenant, await _tid(wsa))
+        r = await execute(db, tenant, Actor("system"), "run_play", {"play_key": "payment_recovery"}, force_approval=True)
+        await db.commit()
+        approval_id = r.approval_id
+    async with await db_session() as db:  # the owner pauses the play after the review was made
+        tenant = await db.get(Tenant, await _tid(wsa))
+        await engine.pause_play(db, tenant, "payment_recovery")
+        await db.commit()
+    async with await db_session() as db:
+        tenant = await db.get(Tenant, await _tid(wsa))
+        res = await approve_tool(db, tenant, approval_id, Actor("user", uuid.UUID(wsa.user_id), "owner"))
+    assert res.ok is False  # refused, reported as a result, not raised as a server error
+    assert meta.sent == []
+    async with await db_session() as db:
+        assert (await db.get(AiPendingAction, approval_id)).status == "failed"

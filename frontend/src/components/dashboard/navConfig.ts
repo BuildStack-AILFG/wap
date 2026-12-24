@@ -135,6 +135,7 @@ export const NAV_GROUPS: NavGroup[] = [
           { id: "followups", label: "Follow-ups", href: "/dashboard/followups", icon: BellRing },
           { id: "intent-matching", label: "Intent Matching", href: "/dashboard/intent-matching", icon: Target },
           { id: "ai-agent", label: "AI Agent", href: "/dashboard/ai-agent", icon: Bot },
+          { id: "ai-coach", label: "AI coach", href: "/dashboard/ai-coach", icon: Sparkles },
         ],
       },
     ],

@@ -201,7 +201,9 @@ async def autopilot_section(db: AsyncSession, t: uuid.UUID, s: datetime, e: date
     ).where(AutopilotSend.tenant_id == t, AutopilotSend.sent_at >= s, AutopilotSend.sent_at < e,
             AutopilotSend.outcome.in_(("queued", "sent", "delivered", "read", "replied", "paid")))
      .group_by(AutopilotSend.play_key))).all()
-    by_play = {key: {"key": key, "title": spec.title, "sends": 0, "replies": 0, "paid": 0, "recovered_paise": 0} for key, spec in _plays.PLAYS.items()}
+    from app.services.revenue_autopilot import FEATURE as _revenue_feature  # Phase 3B: review_request is reported on its own card, not here
+    by_play = {key: {"key": key, "title": spec.title, "sends": 0, "replies": 0, "paid": 0, "recovered_paise": 0}
+               for key, spec in _plays.PLAYS.items() if spec.feature == _revenue_feature}
     for key, sends, replies, paid, recovered in rows:
         by_play[key].update(sends=sends, replies=replies, paid=paid, recovered_paise=int(recovered))
     return {"recovered_paise": sum(v["recovered_paise"] for v in by_play.values()), "sends": sum(v["sends"] for v in by_play.values()),

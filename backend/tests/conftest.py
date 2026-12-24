@@ -105,6 +105,9 @@ class FakeMeta:
             self._n += 1
             return httpx.Response(200, json={"id": f"media{self._n}"})
         if request.method == "GET" and request.url.host == "lookaside.fbsbx.com":  # the CDN download (must be checked before the metadata route)
+            stored = self.media.get(request.url.path.strip("/"))  # Phase 3B: serve the bytes a test stored for this media id
+            if stored is not None:
+                return httpx.Response(200, content=stored[0], headers={"content-type": stored[1]})
             return httpx.Response(200, content=b"\x89PNGDATA", headers={"content-type": "image/png"})
         if request.method == "GET" and re.fullmatch(r"media\w+", rest):
             data, mime = self.media.get(rest, (b"binary", "image/png"))

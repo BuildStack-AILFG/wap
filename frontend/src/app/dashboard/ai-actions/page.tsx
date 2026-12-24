@@ -7,6 +7,7 @@ import { Alert, Badge, Button, Card, Field, Page, PageHeader, Select, Spinner, u
 import { aiActions, autopilot, errorMessage, onboarding, type AiLogRow, type AiPending, type AiResult, type AutopilotSettings, type OnboardingItem } from "@/lib/api";
 import { useWorkspace } from "@/components/dashboard/WorkspaceContext";
 import { useHasFeature } from "@/components/dashboard/UpgradeGate";
+import { ReviewsCard } from "@/components/dashboard/ReviewsCard";
 import { CONTACTS_WAIT_TEXT, contactsWaitLink, waitingForContacts } from "@/lib/onboardingWait";
 
 const TEXT_AREA = "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[13.5px] text-white placeholder:text-white/35 focus:outline-none focus:ring-1 focus:ring-white/30";
@@ -100,6 +101,7 @@ export default function AiActionsPage() {
   return (
     <Page>
       <PageHeader icon={<Bot size={20} />} title="AI actions" subtitle="Drafts the AI wrote, changes waiting for your approval, and what the AI has done." />
+      <ReviewsCard />
       {err && <Alert tone="red">{err}</Alert>}
 
       {waitingCampaigns.length > 0 && (

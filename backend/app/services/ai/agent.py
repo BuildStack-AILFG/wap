@@ -338,3 +338,8 @@ async def match_intent(db: AsyncSession, tenant: Tenant, text: str, candidates: 
         return None
     idx = int(m.group(0))
     return candidates[idx][0] if 0 <= idx < len(candidates) else None
+
+
+async def meter_call(db: AsyncSession, tenant: Tenant, own_key: bool) -> None:
+    """Phase 3B: count one model call made outside a reply (the AI coach). Platform-key calls count against the included replies."""
+    await _meter(db, tenant, own_key)

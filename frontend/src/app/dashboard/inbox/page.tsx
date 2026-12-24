@@ -404,6 +404,12 @@ function Bubble({ m, prev, members }: { m: ChatMessage; prev?: ChatMessage; memb
           {m.has_media && <div className="mb-1"><Media m={m} /></div>}
           {m.type === "location" && <a className="underline" target="_blank" rel="noreferrer" href={`https://maps.google.com/?q=${String(m.payload.latitude)},${String(m.payload.longitude)}`}>📍 {m.body}</a>}
           {m.type === "reaction" ? <span>Reacted {m.body}</span> : m.body && m.type !== "location" && <div className="whitespace-pre-wrap break-words">{m.body}</div>}
+          {m.transcript && (
+            <div className="mt-1.5 rounded-lg bg-black/20 px-2.5 py-1.5 text-[12.5px] text-white/85">
+              <span className="text-white/55">Transcript{m.transcript_lang ? ` (${m.transcript_lang === "hi" ? "Hindi" : m.transcript_lang === "en" ? "English" : m.transcript_lang})` : ""}: </span>
+              <span className="whitespace-pre-wrap break-words">{m.transcript}</span>
+            </div>
+          )}
           {m.error && <div className="mt-1 text-[11.5px] text-red-300">{m.error}</div>}
           <div className="mt-1 flex items-center justify-end gap-1 text-[10.5px] text-white/40">
             {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}

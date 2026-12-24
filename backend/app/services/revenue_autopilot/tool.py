@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.tenant import Tenant
+from app.services import review_engine
 from app.services.revenue_autopilot import FEATURE, engine
 from app.services.revenue_autopilot import plays as P
 from app.services.tools.core import ToolError, ToolSpec, register
@@ -73,6 +74,17 @@ async def _describe(db: AsyncSession, tenant: Tenant, a: RunPlayArgs) -> tuple[s
     p = await engine.plan(db, tenant, a.play_key, play, engine.utcnow(), use_caps=True)
     return (f"Run {title} now: {p['eligible']} eligible, {sum(p['skipped'].values())} skipped. Each message is checked again when it goes out.",
             f"About {p['eligible']} WhatsApp messages, billed by Meta")
+
+
+class RunReviewArgs(RunPlayArgs):
+    """Phase 3B: the review request play has its own tool, so it is gated by review_engine and not by revenue_autopilot."""
+    play_key: Literal["review_request"]
+
+
+register(ToolSpec(
+    "run_review_request", "Run the review request play now. Asks eligible customers for a Google review with your review link, within its caps and quiet hours.",
+    "costly", RunReviewArgs, _run, feature=review_engine.FEATURE, min_role="admin", describe=_describe, auto_check=_auto_check, commits_inside=True,
+))
 
 
 register(ToolSpec(

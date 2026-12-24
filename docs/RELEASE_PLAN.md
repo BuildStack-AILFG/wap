@@ -1,8 +1,8 @@
-# Release plan: Phase 0 to 3A (not deployed)
+# Release plan: Phase 0 to 3B (not deployed)
 
 Status: documents only. Nothing here has been deployed. This plan is for the release owner to follow when they choose to release.
 Branch: `feature/pro-phase3a` (built on `feature/pro-phase2e`, `feature/pro-phase2d`, `feature/pro-phase2c` and earlier). Nothing is pushed or merged.
-Migration head at release: **0015** (`0015_revenue_autopilot`, down_revision `0014`). Phase 3A adds migration 0015; see `docs/PHASE3A_REVENUE_AUTOPILOT.md`.
+Migration head at release: **0016** (`0016_phase3b_voice_review_coach`, down_revision `0015`). Phase 3A added migration 0015 (see `docs/PHASE3A_REVENUE_AUTOPILOT.md`). Phase 3B adds migration 0016; see `docs/PHASE3B.md`.
 
 ## 1. Deploy order
 
@@ -47,18 +47,29 @@ Add these before the backend starts. Existing variables are unchanged. Phase 3A 
 | `META_APP_ID`, `META_APP_SECRET`, `META_CONFIG_ID` | Embedded Signup and the webhook signature check | Yes (existing) | Unchanged in this phase. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Payment links and plan checkout | Yes (existing) | Unchanged in this release. Confirm the mode (test or live) before release. |
 | `ENCRYPTION_KEY` | Encrypting stored secrets | Yes (existing) | Changing it makes stored secrets unreadable. Do not change it in this release. |
+| `STT_PLATFORM_PROVIDER` | Speech-to-text provider for voice notes when a workspace has no own key (`openai` or `groq`, default `openai`) | Optional (Phase 3B) | Without a key, voice notes are not transcribed and the customer is asked to type. Recorded as a sub-processor. |
+| `STT_PLATFORM_API_KEY` | Key for that provider (the platform fallback) | Optional (Phase 3B) | Keep it in the secret store. Empty means no platform transcription. |
+| `STT_OPENAI_MODEL`, `STT_GROQ_MODEL` | Transcription models (defaults `whisper-1`, `whisper-large-v3-turbo`) | Optional (Phase 3B) | |
 
 **Platform setting (in the database, not an environment variable):**
 
 - `onboarding_ai_calls_per_run`: the AI call cap per onboarding run. Default **6**, clamped to 0 to 50. It is read from `platform_settings` each time. No change is needed at release. Set it only if you want a different cap.
 
-No new environment variable is added by the migration. Migration 0014 only changes the plan quota JSON. Migration 0015 only adds three new tables.
+No new environment variable is added by the migration. Migration 0014 only changes the plan quota JSON. Migration 0015 only adds three new tables. Migration 0016 adds two nullable message columns (`transcript`, `transcript_lang`), two coach tables, and the three new feature keys and the voice quota in the plan JSON.
 
 **Phase 3A settings (no release action needed; they are per workspace and owner-editable):**
 
 - Per-workspace `revenue_autopilot` settings, stored in the workspace's settings JSON. They exist only for workspaces that have the `revenue_autopilot` feature (internal plan `premium`, shown as Premium Plus). Defaults: daily caps payment_recovery 50, renewal_reminder 50, lead_followup 25, win_back 25; monthly budget ₹1,000 (`100000` paise, an estimate); quiet hours 10:00 to 20:00 in the business timezone; 72 hours between autopilot messages to one customer. Each has a server-side maximum (daily cap 1,000; monthly budget ₹100,000).
 - Scheduler job `revenue_autopilot` (in `app/services/scheduler.py`). It runs with the other jobs, so `SCHEDULER_ENABLED=false` stops it. It scans each workspace at most every 6 hours and runs the approved plays at most every 10 minutes.
 - Cost estimates are constants in code (`app/services/revenue_autopilot/plays.py`, `COST_PAISE`): marketing ₹0.80, utility ₹0.15, in-window AI 0. They are labelled as estimates on the page. Changing them needs a code change and a release.
+
+**Phase 3B settings (no release action needed; per workspace, owner-editable, stored in the workspace settings JSON):**
+
+- `review_engine.google_review_url`: the owner's Google review link, validated (https, Google hosts only). The review play stays off until it is set and the template is approved.
+- `voice.language`: optional speech language hint (`hi` or `en`). Default: auto-detect.
+- `voice_usage`: seconds of voice notes transcribed this month, keyed `YYYY-MM`. Used against the `voice_minutes_per_month` quota (pro 300, premium 1000).
+- Scheduler job `ai_coach` (in `app/services/scheduler.py`). It runs with the other jobs, so `SCHEDULER_ENABLED=false` stops it. It acts once a week, on Monday from 09:00 local, per workspace on plans with `ai_coach`.
+- Review and coach sends follow the 3A rules: standing authorization, first-batch review, quiet hours 10:00–20:00 local, 72-hour global per-contact cap, and the review request cap of one per contact per 90 days.
 
 ## 3. Migration verification on a staging copy of production
 
@@ -134,6 +145,7 @@ Rollback is in this order:
 2. **Redeploy the previous backend and frontend builds** (the Phase 2E commit `1648f56`, or the last release tag you deployed).
 3. **Decide on the database:**
    - **Preferred:** restore the backup taken in section 1 step 1. This returns the database exactly to its state before the release. Accept that any data written after the backup is lost, and tell owners.
+   - **Alternative, phase 3B only:** downgrade migration 0016 with `alembic downgrade 0015`. This drops `messages.transcript` and `transcript_lang` (**voice transcripts are lost**), drops `coach_reports` and `coach_suggestions` (**coach reports and their decisions are lost**), and removes the `voice_minutes_per_month` quota and the `voice_notes`, `review_engine` and `ai_coach` keys from the plans. Downgrade has no refusal rule; take a backup first if the transcripts matter.
    - **Alternative, phase 3A only:** downgrade migration 0015 with `alembic downgrade 0014`. This drops the `autopilot_plays`, `autopilot_sends` and `autopilot_snapshots` tables. **It is not data-safe for autopilot history:** the send records and the attribution figures are lost. Payment links, orders, contacts and messages are not touched, because autopilot only reads and records against them. Old code does not read these tables, so nothing else breaks. Tell owners that the revenue autopilot history is gone.
    - **Alternative, older phases:** downgrade migration 0014 with `alembic downgrade 0013`. This is safe for data: the downgrade only removes the `max_templates` key from the `plans.quotas` JSON. It does not delete templates, items, broadcasts or payments.
 4. **Refusal rules for the downgrade:** migration 0014's downgrade has **no refusal rule**. It always runs. This is deliberate: the old code does not read `max_templates`, so it is safe to remove. Do not add a guard that blocks the downgrade unless the old code is changed to read the key. Migration 0015 has no refusal rule either; it drops only the autopilot tables, as described above.

@@ -21,7 +21,7 @@ ATTRIBUTION_WINDOW_PAYMENT = timedelta(days=7)
 ATTRIBUTION_WINDOW_OTHER = timedelta(days=14)
 CONTACT_GAP = timedelta(hours=72)        # one autopilot message per contact per 72h, across all plays
 
-DEFAULT_DAILY_CAPS = {"payment_recovery": 50, "renewal_reminder": 50, "lead_followup": 25, "win_back": 25}
+DEFAULT_DAILY_CAPS = {"payment_recovery": 50, "renewal_reminder": 50, "lead_followup": 25, "win_back": 25, "review_request": 50}
 DEFAULT_MONTHLY_BUDGET_PAISE = 100_000   # Rs 1,000 across all plays
 DEFAULT_QUIET_HOURS = {"start": 10, "end": 20}   # local hours, tenant timezone: send from 10:00 up to (not including) 20:00
 DEFAULT_CONTACT_GAP_HOURS = 72

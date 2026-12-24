@@ -19,6 +19,7 @@ const ROUTE_FEATURES: [string, FeatureKey][] = [
   ["/dashboard/ai-actions", "template_autopilot"],
   ["/dashboard/roi", "roi_dashboard"],
   ["/dashboard/revenue-autopilot", "revenue_autopilot"],
+  ["/dashboard/ai-coach", "ai_coach"],
 ];
 
 export function featureForPath(pathname: string): FeatureKey | null {

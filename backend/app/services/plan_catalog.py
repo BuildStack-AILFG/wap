@@ -29,10 +29,15 @@ FEATURES: dict[str, dict[str, str]] = {
     "owner_briefing": {"label": "Owner briefing", "blurb": "A daily summary of your business on WhatsApp."},
     "playbooks": {"label": "Industry playbooks", "blurb": "One-click setup for your industry."},
     "outcome_billing": {"label": "Outcome billing", "blurb": "Pay per result instead of a flat monthly fee."},
+    # Phase 3B. ON for pro and premium only; every other plan is explicitly OFF (see the post-processing below the plan list).
+    "voice_notes": {"label": "Voice notes", "blurb": "Listens to customer voice notes and lets the AI answer them."},
+    "review_engine": {"label": "Review engine", "blurb": "Asks happy customers for a Google review and collects private feedback."},
+    "ai_coach": {"label": "AI coach", "blurb": "A weekly report of what customers ask that your AI could not answer."},
 }
 
 # Keys added in Phase 0. They are OFF unless a plan turns them on, and existing plans are explicitly OFF for them.
-NEW_FEATURE_KEYS = ("copilot", "template_autopilot", "revenue_autopilot", "roi_dashboard", "owner_briefing", "playbooks", "outcome_billing")
+NEW_FEATURE_KEYS = ("copilot", "template_autopilot", "revenue_autopilot", "roi_dashboard", "owner_briefing", "playbooks", "outcome_billing",
+                    "voice_notes", "review_engine", "ai_coach")
 
 TRIAL_DAYS_DEFAULT = 14
 
@@ -55,14 +60,16 @@ PREMIUM_PRICE_YEARLY = 399900
 PRO_QUOTAS = {
     "max_whatsapp_numbers": 5, "max_team_members": 15, "max_automation_flows": 50, "max_contacts": 25000,
     "max_broadcast_recipients_per_month": 25000, "ai_replies_included_per_month": 5000, "max_knowledge_sources": 25, "max_templates": 50,
+    "voice_minutes_per_month": 300,
 }
 PREMIUM_QUOTAS = {
     "max_whatsapp_numbers": 10, "max_team_members": 30, "max_automation_flows": 150, "max_contacts": 100000,
     "max_broadcast_recipients_per_month": 100000, "ai_replies_included_per_month": 15000, "max_knowledge_sources": 60, "max_templates": 100,
+    "voice_minutes_per_month": 1000,
 }
 # Pro = everything Growth has + these. Premium = Pro + the two below.
 _PRO_FEATURES = {**_ALL_ON, "copilot": True, "template_autopilot": True, "owner_briefing": True, "roi_dashboard": True, "playbooks": True,
-                 "revenue_autopilot": False, "outcome_billing": False}
+                 "revenue_autopilot": False, "outcome_billing": False, "voice_notes": True, "review_engine": True, "ai_coach": True}
 _PREMIUM_FEATURES = {**_PRO_FEATURES, "revenue_autopilot": True, "outcome_billing": True}
 # ------------------------------------------------------------------------------------------------------------------------
 
@@ -112,3 +119,11 @@ PLANS: list[dict] = [
                                            "ai_replies_included_per_month", "max_knowledge_sources", "max_templates")},
     },
 ]
+
+# Phase 3B: every plan gets an explicit value for the new feature keys (ON only on pro and premium; a missing key would count as ON)
+# and the voice minutes quota (pro 300, premium 1000, others 0). Values already set on a plan are kept.
+PHASE3B_FEATURE_KEYS = ("voice_notes", "review_engine", "ai_coach")
+for _p in PLANS:
+    _on = _p["id"] in ("pro", "premium")
+    _p["features"] = {**{k: _on for k in PHASE3B_FEATURE_KEYS}, **_p["features"]}
+    _p["quotas"] = {"voice_minutes_per_month": {"pro": 300, "premium": 1000}.get(_p["id"], 0), **_p["quotas"]}

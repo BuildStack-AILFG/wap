@@ -64,6 +64,9 @@ class Message(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     is_internal: Mapped[bool] = mapped_column(Boolean, default=False)  # private agent note
     broadcast_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     callback_data: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    # Phase 3B: the transcript of a voice note (text only; the audio itself is never stored) and its detected language.
+    transcript: Mapped[str | None] = mapped_column(Text, nullable=True)
+    transcript_lang: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

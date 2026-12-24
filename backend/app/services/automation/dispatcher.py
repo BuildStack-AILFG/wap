@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.db import session as db_session
 from app.models.automation_execution import AutomationExecution
@@ -32,7 +33,7 @@ from app.models.conversation import Conversation, Message
 from app.models.custom_reply import CustomReply
 from app.models.tenant import Tenant
 from app.models.whatsapp_account import WhatsAppAccount
-from app.services import assignment, commerce, entitlements, followups, team_hub, templating
+from app.services import assignment, commerce, entitlements, followups, outbound_webhooks, review_engine, team_hub, templating, voice
 from app.services.ai import agent as ai_agent
 from app.services.automation import flow_engine
 from app.services.whatsapp import messaging
@@ -139,6 +140,17 @@ async def run(db: AsyncSession, tenant: Tenant, account: WhatsAppAccount, conv: 
     if checkout is not None and await commerce.advance_checkout(db, account, conv, contact, checkout, msg):
         return "checkout"
 
+    # 1c — voice notes (Phase 3B): a transcript stands in for the customer's text from here on; refusals are answered and stop here
+    voice_stage = await voice.handle_inbound(db, tenant, account, conv, contact, msg)
+    if voice_stage in voice.REFUSALS:
+        return voice_stage
+    if msg.transcript:
+        text = msg.transcript.strip()
+
+    # 1d — review engine (Phase 3B): "Tell us privately" is private feedback for a person. Nothing automatic answers it, the AI included.
+    if msg.type == "text" and review_engine.is_private_feedback(text) and await entitlements.has_feature(db, tenant, review_engine.FEATURE):
+        return await _private_feedback(db, tenant, conv, contact, msg)
+
     # 2 — resume a waiting flow. A question typed where a button tap was expected isn't an answer: the flow keeps waiting
     # and the message falls through to custom replies / the AI agent below (but never starts a second flow).
     waiting = (await db.execute(select(AutomationExecution).where(
@@ -185,12 +197,24 @@ async def run(db: AsyncSession, tenant: Tenant, account: WhatsAppAccount, conv: 
 
     # 7/8 — AI agent
     ai_cfg = ai_agent.get_config(tenant)
-    if ai_cfg["enabled"] and msg.type in TEXT_TYPES and text:
+    if ai_cfg["enabled"] and (msg.type in TEXT_TYPES or msg.transcript) and text:
         if not await entitlements.has_feature(db, tenant, "ai_agent"):  # Free plan: skip quietly, even with the workspace's own key
             log.info("AI agent skipped: not included in the tenant's plan (tenant=%s)", tenant.id)
             return "none"
         return await _ai_reply(db, tenant, account, conv, contact, text, msg)
     return "none"
+
+
+async def _private_feedback(db, tenant, conv: Conversation, contact: Contact, msg: Message) -> str:
+    """Log the feedback, hand the conversation to the team (the existing handoff), and send nothing automatic."""
+    msg.payload = {**(msg.payload or {}), "private_feedback": True}
+    flag_modified(msg, "payload")
+    conv.labels = sorted({*(conv.labels or []), review_engine.PRIVATE_LABEL, "needs-human"})
+    conv.inbox_status = "intervened"  # a person owns this conversation from now on, as after an owner reply
+    await assignment.assign_new(db, tenant, conv)
+    await db.commit()
+    await outbound_webhooks.emit(tenant.id, "private_feedback_received", {"conversation_id": str(conv.id), "message_id": str(msg.id)})
+    return "private_feedback"
 
 
 async def _try_flows(db: AsyncSession, flows: list[AutomationFlow], conv: Conversation, contact: Contact, msg: Message, text: str, is_first: bool) -> bool:
@@ -295,7 +319,8 @@ async def _ai_reply(db, tenant, account, conv, contact, text: str, msg: Message 
     await db.commit()  # persist usage counter + collected lead fields
     # reply like a person typing: at least `reply_delay_seconds` after the message (the model's time counts toward it)
     await _pause(max(0.0, ai_agent.get_config(tenant)["reply_delay_seconds"] - (time.monotonic() - started)))
-    await _bot_text_ai(db, account, conv, contact, result.reply, result.options)
+    # Phase 3B: the AI coach reads these two fields to find the replies the AI was unsure about
+    await _bot_text_ai(db, account, conv, contact, result.reply, result.options, extra={"confidence": result.confidence, "handoff": result.handoff})
     if result.handoff:  # flag it for the team; the AI keeps replying until someone turns the Bot toggle off
         conv.labels = sorted({*(conv.labels or []), "needs-human"})
         await assignment.assign_new(db, tenant, conv)
@@ -304,12 +329,12 @@ async def _ai_reply(db, tenant, account, conv, contact, text: str, msg: Message 
     return "ai"
 
 
-async def _bot_text_ai(db, account, conv, contact, text: str, options: list[str] | None = None) -> None:
+async def _bot_text_ai(db, account, conv, contact, text: str, options: list[str] | None = None, extra: dict | None = None) -> None:
     """Send the AI reply, with its suggested options as tap buttons; if WhatsApp rejects the buttons, send plain text instead."""
     try:
-        msg = await messaging.send_message(db, account, conv, contact, sender_type="ai", extra_payload={"auto": "ai"}, strict=False,
+        msg = await messaging.send_message(db, account, conv, contact, sender_type="ai", extra_payload={"auto": "ai", **(extra or {})}, strict=False,
                                            **ai_agent.reply_message(text, options or []))
         if msg.type == "interactive" and msg.status == "failed":
-            await messaging.send_message(db, account, conv, contact, kind="text", text=text, sender_type="ai", extra_payload={"auto": "ai"}, strict=False)
+            await messaging.send_message(db, account, conv, contact, kind="text", text=text, sender_type="ai", extra_payload={"auto": "ai", **(extra or {})}, strict=False)
     except messaging.SendBlocked as exc:
         log.info("AI reply blocked: %s", exc.message)

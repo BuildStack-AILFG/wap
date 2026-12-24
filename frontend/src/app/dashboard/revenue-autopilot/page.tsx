@@ -28,6 +28,7 @@ const REASON: Record<string, string> = {
   stop_received: "customer said STOP",
   quiet_hours: "outside quiet hours",
   meta_error: "Meta returned an error",
+  waiting_for_window_close: "waiting for the 24-hour window to close",
 };
 
 const OUTCOME: Record<string, string> = { sent: "Sent", queued: "Queued", skipped: "Skipped", failed: "Failed", delivered: "Delivered", read: "Read", replied: "Replied", paid: "Paid" };
