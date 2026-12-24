@@ -1,4 +1,5 @@
 from app.models.ai_action import AiActionLog, AiPendingAction
+from app.models.autopilot import AutopilotPlay, AutopilotSend, AutopilotSnapshot
 from app.models.automation_execution import AutomationExecution
 from app.models.automation_flow import AutomationFlow
 from app.models.billing import Payment, PaymentLink
@@ -28,6 +29,9 @@ from app.models.widget import Widget
 
 __all__ = [
     "AiActionLog",
+    "AutopilotPlay",
+    "AutopilotSend",
+    "AutopilotSnapshot",
     "AiPendingAction",
     "OnboardingItem",
     "OnboardingRun",

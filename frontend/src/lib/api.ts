@@ -753,6 +753,8 @@ export type RoiReport = {
     hours_saved_estimate: number;
   };
   broadcasts: { sent: number; delivered: number; read: number };
+  /** Phase 3A: only for workspaces with the revenue autopilot feature. */
+  autopilot?: { recovered_paise: number; sends: number; by_play: { key: string; title: string; sends: number; replies: number; paid: number; recovered_paise: number }[] };
   broadcast_results: {
     id: string;
     name: string;
@@ -814,6 +816,57 @@ export const autopilot = {
   save: (mode: "ask" | "auto") => request<{ mode: string }>("/templates/autopilot/settings", { method: "PUT", body: { mode } }),
   draft: (b: { goal: string; language: "en" | "hi" | "hinglish"; category_hint?: "MARKETING" | "UTILITY" }) =>
     request<AiResult>("/templates/autopilot/draft", { method: "POST", body: b }),
+};
+
+// ---- revenue autopilot (Phase 3A) -----------------------------------------------------------------------------------------------------
+export type AutopilotPlayKey = "payment_recovery" | "lead_followup" | "win_back" | "renewal_reminder";
+export type RevenuePlay = {
+  key: AutopilotPlayKey;
+  title: string;
+  category: "UTILITY" | "MARKETING";
+  description: string;
+  frequency: string;
+  enabled: boolean;
+  status: "none" | "active" | "paused" | "revoked" | "needs_reapproval";
+  status_label: string;
+  blocked_reason: string | null;
+  template: { id: string; name: string; category: string; status: string; body: string } | null;
+  settings: Record<string, string | number>;
+  daily_cap: number;
+  effective_daily_cap: number;
+  audience: { title: string; category: string; eligible: number; skipped: Record<string, number>; estimate_paise: number | null; estimate_kind: string; label: string } | null;
+  review_approval_id: string | null;
+  review: { first_name: string; text: string; mode: string; ref_type: string; cost_paise: number }[] | null;
+  results: { sends: number; replies: number; paid: number; recovered_paise: number; failed: number };
+};
+export type RevenueActivity = { at: string; play: AutopilotPlayKey; contact: string; outcome: string; reason: string | null; amount_paise: number; in_window: boolean; cost_paise: number };
+export type RevenueOverview = {
+  paused_all: boolean;
+  paused_reason: string | null;
+  quality: string;
+  on_the_table: { total_paise: number; computed_at: string };
+  recovered_month_paise: number;
+  budget: { monthly_paise: number; spent_paise: number };
+  settings: { daily_caps: Record<AutopilotPlayKey, number>; quiet_hours: { start: number; end: number }; contact_gap_hours: number; monthly_budget_paise: number };
+  plays: RevenuePlay[];
+  activity: RevenueActivity[];
+  templates: { id: string; name: string; category: string; body: string }[];
+};
+export type RevenuePreview = { key: AutopilotPlayKey; eligible: number; candidates: number; skipped: Record<string, number>; first: { first_name: string; text: string; mode: string; cost_paise: number }[]; daily_cap: number; effective_daily_cap: number; template_problem: string | null };
+export type RevenueSettingsPatch = { daily_caps?: Partial<Record<AutopilotPlayKey, number>>; monthly_budget_paise?: number; quiet_hours?: { start: number; end: number }; contact_gap_hours?: number };
+export const revenueAutopilot = {
+  overview: () => request<RevenueOverview>("/revenue-autopilot/overview"),
+  preview: (key: AutopilotPlayKey) => request<RevenuePreview>(`/revenue-autopilot/plays/${key}/preview`),
+  updatePlay: (key: AutopilotPlayKey, body: { enabled?: boolean; template_id?: string; settings?: Record<string, string | number> }) =>
+    request<{ ok: boolean }>(`/revenue-autopilot/plays/${key}`, { method: "PUT", body }),
+  approve: (key: AutopilotPlayKey) => request<{ status: string; review_approval_id: string | null }>(`/revenue-autopilot/plays/${key}/approve`, { method: "POST" }),
+  pause: (key: AutopilotPlayKey) => request<{ ok: boolean }>(`/revenue-autopilot/plays/${key}/pause`, { method: "POST" }),
+  revoke: (key: AutopilotPlayKey) => request<{ ok: boolean }>(`/revenue-autopilot/plays/${key}/revoke`, { method: "POST" }),
+  draftTemplate: (key: AutopilotPlayKey) => request<AiResult>(`/revenue-autopilot/plays/${key}/draft-template`, { method: "POST" }),
+  pauseAll: (paused: boolean) => request<{ paused_all: boolean }>("/revenue-autopilot/pause-all", { method: "POST", body: { paused, reason: "owner" } }),
+  saveSettings: (body: RevenueSettingsPatch) => request<unknown>("/revenue-autopilot/settings", { method: "PUT", body }),
+  approveReview: (id: string) => request<{ ok: boolean; message?: string }>(`/revenue-autopilot/reviews/${id}/approve`, { method: "POST" }),
+  rejectReview: (id: string) => request<{ ok: boolean; paused: boolean }>(`/revenue-autopilot/reviews/${id}/reject`, { method: "POST" }),
 };
 
 // ---- smart onboarding (Phase 2B) -------------------------------------------------------------------------------------------------

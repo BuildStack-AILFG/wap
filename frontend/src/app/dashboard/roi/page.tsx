@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { LineChart } from "lucide-react";
 import { Alert, Badge, Button, Card, Field, Input, Page, PageHeader, Select, Spinner, Stat, useUi } from "@/components/ui/kit";
 import { Funnel } from "@/components/ui/charts";
@@ -132,6 +133,39 @@ export default function RoiPage() {
             </div>
             <p className="mt-3 text-[11.5px] text-white/40">Hours saved is an estimate: AI replies × {r.ai_impact.minutes_per_reply} minutes per reply. Change the number above to match how long a reply takes your team.</p>
           </Card>
+
+          {r.autopilot && (
+            <Card className="p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-[14.5px] font-semibold text-white">Recovered by autopilot</h3>
+                <Link href="/dashboard/revenue-autopilot" className="text-[12.5px] text-white/50 hover:text-white">Open revenue autopilot</Link>
+              </div>
+              <p className="mb-4 text-[13px] text-white/70"><b className="text-white">{fmtMoney(r.autopilot.recovered_paise, "INR", { compact: true })}</b> paid after an autopilot message, from <b className="text-white">{r.autopilot.sends}</b> sends in this range.</p>
+              {r.autopilot.by_play.length === 0 ? (
+                <p className="text-[13px] text-white/40">No autopilot sends in this range yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-[12.5px] text-white/75">
+                    <thead className="text-[11px] uppercase tracking-wide text-white/40">
+                      <tr><th className="py-2 pr-3">Play</th><th className="pr-3">Sends</th><th className="pr-3">Replies</th><th className="pr-3">Paid</th><th className="pr-3">Recovered</th></tr>
+                    </thead>
+                    <tbody>
+                      {r.autopilot.by_play.map((p) => (
+                        <tr key={p.key} className="border-t border-white/5">
+                          <td className="py-2 pr-3">{p.title}</td>
+                          <td className="pr-3">{p.sends}</td>
+                          <td className="pr-3">{p.replies}</td>
+                          <td className="pr-3">{p.paid}</td>
+                          <td className="pr-3">{fmtMoney(p.recovered_paise, "INR", { compact: true })}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className="mt-3 text-[11.5px] text-white/40">Counted when a customer pays within 7 days of a payment reminder, or within 14 days of a win-back, follow-up or renewal message. Not billed.</p>
+            </Card>
+          )}
 
           <Card className="p-5">
             <h3 className="mb-4 text-[14.5px] font-semibold text-white">Campaigns in this range</h3>

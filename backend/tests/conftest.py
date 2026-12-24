@@ -158,7 +158,8 @@ from datetime import datetime as _datetime, timezone as _timezone  # noqa: E402
 
 FROZEN_NOW = _datetime(2026, 12, 18, 4, 30, tzinfo=_timezone.utc)
 FROZEN_MODULES = ("app.api.analytics", "app.services.briefing", "app.services.template_autopilot", "app.services.tools.core",
-                  "app.services.team_hub", "app.services.roi", "app.services.broadcasts")
+                  "app.services.team_hub", "app.services.roi", "app.services.broadcasts", "app.services.revenue_autopilot.engine",
+                  "app.services.revenue_autopilot.plays")
 
 
 class _FrozenDatetime(_datetime):

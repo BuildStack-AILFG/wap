@@ -53,6 +53,12 @@ class ToolSpec:
     describe: Callable[[AsyncSession, Tenant, BaseModel], Awaitable[tuple[str, str | None]]] | None = None
     # Runs after the action's own commit, e.g. to start a background job that must see the committed row.
     after_commit: Callable[[dict], None] | None = None
+    # Phase 3A: for a costly tool, True means it may run now without a per-send approval (its own standing rules hold).
+    # Anything else, including an exception in the check, falls back to the normal approval path.
+    auto_check: Callable[[AsyncSession, Tenant, BaseModel], Awaitable[bool]] | None = None
+    # Phase 3A: True for a handler that commits as it goes (it sends messages, and the messaging layer commits). Such a handler
+    # runs without the savepoint; on failure its uncommitted work is rolled back instead.
+    commits_inside: bool = False
 
 
 @dataclass
@@ -134,20 +140,29 @@ async def _fail(db: AsyncSession, tenant: Tenant, actor: Actor, tool: str, args:
 async def _run(db: AsyncSession, tenant: Tenant, actor: Actor, spec: ToolSpec, args: BaseModel, raw: dict,
                approval_id: uuid.UUID | None = None) -> ToolResult:
     try:
-        async with db.begin_nested():  # savepoint: a failing handler is undone, the outer transaction (locks, status) is not
+        if spec.commits_inside:
             data = await spec.handler(db, tenant, args)
+        else:
+            async with db.begin_nested():  # savepoint: a failing handler is undone, the outer transaction (locks, status) is not
+                data = await spec.handler(db, tenant, args)
     except ToolError as exc:
+        if spec.commits_inside:
+            await db.rollback()
         await db.refresh(tenant)  # the savepoint rollback may have expired the tenant
         await _log(db, tenant, actor, spec.name, raw, "error", exc.code, approval_id)
         await _commit(db, tenant)
         return ToolResult(ok=False, status="error", error_code=exc.code, message=exc.message)
     except HTTPException as exc:
         detail = exc.detail.get("error", "Not allowed.") if isinstance(exc.detail, dict) else str(exc.detail)
+        if spec.commits_inside:
+            await db.rollback()
         await db.refresh(tenant)
         await _log(db, tenant, actor, spec.name, raw, "error", "not_allowed", approval_id)
         await _commit(db, tenant)
         return ToolResult(ok=False, status="error", error_code="not_allowed", message=detail)
     except Exception:
+        if spec.commits_inside:
+            await db.rollback()
         await db.refresh(tenant)
         log.exception("tool %s failed", spec.name)
         await _log(db, tenant, actor, spec.name, raw, "error", "internal", approval_id)
@@ -175,9 +190,21 @@ async def execute(db: AsyncSession, tenant: Tenant, actor: Actor, tool_name: str
         return await _fail(db, tenant, actor, spec.name, raw, "feature_not_included", f"This action needs a plan that includes {spec.feature.replace('_', ' ')}.")
     if actor.type == "user" and ROLE_RANK.get(actor.role, 0) < ROLE_RANK[spec.min_role]:
         return await _fail(db, tenant, actor, spec.name, raw, "forbidden", "Your role cannot do this.")
+    if spec.risk == "costly" and not force_approval and spec.auto_check is not None and await _auto_allowed(db, tenant, spec, args):
+        return await _run(db, tenant, actor, spec, args, raw)
     if spec.risk == "costly" or force_approval:
         return await _request_approval(db, tenant, actor, spec, args, raw)
     return await _run(db, tenant, actor, spec, args, raw)
+
+
+async def _auto_allowed(db: AsyncSession, tenant: Tenant, spec: ToolSpec, args: BaseModel) -> bool:
+    try:
+        return bool(await spec.auto_check(db, tenant, args))
+    except Exception:  # noqa: BLE001 — a broken check must never run a send; the approval path is the safe default
+        log.exception("auto_check for %s failed; asking for approval instead", spec.name)
+        await db.rollback()
+        await db.refresh(tenant)
+        return False
 
 
 async def _request_approval(db: AsyncSession, tenant: Tenant, actor: Actor, spec: ToolSpec, args: BaseModel, raw: dict) -> ToolResult:
@@ -234,10 +261,12 @@ async def approve(db: AsyncSession, tenant: Tenant, approval_id: uuid.UUID, acto
         return ToolResult(ok=False, status="error", error_code="invalid_input", message="The stored details are no longer valid.", approval_id=approval_id)
     # Mark it "approved" and commit before running: releases the lock, and any second approve now sees "approved" and
     # is refused, so the action can never run twice.
+    # Plain copies first: the commit below, and any commit inside the handler (commits_inside), expire the ORM row.
+    row_id, raw_args = row.id, row.args or {}
     row.status = "approved"
     await _commit(db, tenant)
-    result = await _run(db, tenant, actor, spec, args, row.args or {}, approval_id=approval_id)
-    row = await db.get(AiPendingAction, row.id)
+    result = await _run(db, tenant, actor, spec, args, raw_args, approval_id=approval_id)
+    row = await db.get(AiPendingAction, row_id)
     row.status = "executed" if result.ok else "failed"
     row.result = result.data if result.ok else {"error": result.error_code, "message": result.message}
     await _commit(db, tenant)

@@ -160,7 +160,7 @@ async def summary(db: AsyncSession, tenant: Tenant, start_day: date, end_day: da
     mpr = minutes_per_reply(tenant)
 
     handoff_rate = round(100 * min(team_convs, conversations) / conversations, 1) if conversations else None
-    return {
+    out = {
         "from": start_day.isoformat(), "to": end_day.isoformat(), "timezone": str(tz),
         "funnel": [
             {"stage": "Conversations", "count": conversations},
@@ -180,6 +180,32 @@ async def summary(db: AsyncSession, tenant: Tenant, start_day: date, end_day: da
         "payments": payments,
         "deals": deals,
     }
+    # Phase 3A: only for workspaces with the revenue autopilot feature. Other plans' ROI response is unchanged.
+    from app.services import entitlements
+    from app.services.revenue_autopilot import FEATURE as AUTOPILOT_FEATURE
+    if await entitlements.has_feature(db, tenant, AUTOPILOT_FEATURE):
+        out["autopilot"] = await autopilot_section(db, t, s, e)
+    return out
+
+
+async def autopilot_section(db: AsyncSession, t: uuid.UUID, s: datetime, e: datetime) -> dict:
+    """Recovered by autopilot, per play: sends, replies, paid and the rupees recovered, for sends made in [s, e)."""
+    from app.models.autopilot import AutopilotSend
+    from app.services.revenue_autopilot import plays as _plays
+    rows = (await db.execute(select(
+        AutopilotSend.play_key,
+        func.count(AutopilotSend.id),
+        func.count(AutopilotSend.id).filter(AutopilotSend.outcome.in_(("replied", "paid"))),
+        func.count(AutopilotSend.id).filter(AutopilotSend.outcome == "paid"),
+        func.coalesce(func.sum(AutopilotSend.recovered_amount), 0),
+    ).where(AutopilotSend.tenant_id == t, AutopilotSend.sent_at >= s, AutopilotSend.sent_at < e,
+            AutopilotSend.outcome.in_(("queued", "sent", "delivered", "read", "replied", "paid")))
+     .group_by(AutopilotSend.play_key))).all()
+    by_play = {key: {"key": key, "title": spec.title, "sends": 0, "replies": 0, "paid": 0, "recovered_paise": 0} for key, spec in _plays.PLAYS.items()}
+    for key, sends, replies, paid, recovered in rows:
+        by_play[key].update(sends=sends, replies=replies, paid=paid, recovered_paise=int(recovered))
+    return {"recovered_paise": sum(v["recovered_paise"] for v in by_play.values()), "sends": sum(v["sends"] for v in by_play.values()),
+            "by_play": list(by_play.values())}
 
 
 def window_for(tenant: Tenant, now: datetime) -> tuple[date, date]:

@@ -85,6 +85,7 @@ function PlanCard({ plan, period }: { plan: PlanInfo; period: Period }) {
           <>
             <Li strong>{PLAN_LEAD[plan.id] ?? "Core product included"}</Li>
             {limitBullets(plan.limits).map((f) => <Li key={f}>{f}</Li>)}
+            {plan.id === "premium" && <Li>{FEATURE_LABELS.revenue_autopilot.label}</Li>}
             {plan.id === "premium" && COMING_SOON.map((k) => (
               <Li key={k}><span className="mr-1.5 rounded-full bg-white/10 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-white/70">Coming soon</span>{FEATURE_LABELS[k].label}</Li>
             ))}

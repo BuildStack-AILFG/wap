@@ -1,0 +1,200 @@
+[
+  {
+    "area": "overview",
+    "name": "header shows 'On the table' and 'Recovered this month'",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "overview",
+    "name": "four play cards are listed",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "overview",
+    "name": "global pause switch is shown and running",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "review",
+    "name": "after approve: 'Waiting for first-batch review' status",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "review",
+    "name": "review lists the first messages with first names only",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "review",
+    "name": "no message is sent at approval",
+    "ok": true,
+    "evidence": "sent 0"
+  },
+  {
+    "area": "send",
+    "name": "after first-batch approval the scheduler sends the reminders",
+    "ok": true,
+    "evidence": "sent 2"
+  },
+  {
+    "area": "send",
+    "name": "each reminder is logged with the authorization and template",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "send",
+    "name": "reminders are sent in the business timezone quiet hours (10:00 to 20:00)",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "send",
+    "name": "autopilot messages are stored with sender_type autopilot",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "send",
+    "name": "payment card now shows 'Active'",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "attribution",
+    "name": "the paid link is attributed to the reminder with the exact amount",
+    "ok": true,
+    "evidence": "₹9"
+  },
+  {
+    "area": "attribution",
+    "name": "overview reports the recovered amount for this month",
+    "ok": true,
+    "evidence": "₹9"
+  },
+  {
+    "area": "attribution",
+    "name": "page header shows recovered money",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "lead",
+    "name": "lead follow-up sends to the quiet lead that was not messaged by another play",
+    "ok": true,
+    "evidence": "sent 1"
+  },
+  {
+    "area": "lead",
+    "name": "no customer gets two autopilot messages within 72 hours (across plays)",
+    "ok": true,
+    "evidence": "breaches 0"
+  },
+  {
+    "area": "lead",
+    "name": "the lead follow-up did not message the customers reminded by payment recovery",
+    "ok": true,
+    "evidence": "0"
+  },
+  {
+    "area": "lead",
+    "name": "outside the 24h window the follow-up is a template, not free text",
+    "ok": true,
+    "evidence": "template sends 1"
+  },
+  {
+    "area": "pause",
+    "name": "the switch reads 'Paused' after the click",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pause",
+    "name": "with pause-all on, the renewal play sends nothing",
+    "ok": true,
+    "evidence": "sent 0"
+  },
+  {
+    "area": "pause",
+    "name": "resuming the switch returns it to 'Running'",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pause",
+    "name": "after resuming, the renewal first-batch review is back for approval",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pause",
+    "name": "after resuming, the renewal reminder sends once its first batch is approved",
+    "ok": true,
+    "evidence": "sent 1"
+  },
+  {
+    "area": "pause",
+    "name": "renewal reminder is only for the date inside the 3-day window",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "roi",
+    "name": "ROI page shows 'Recovered by autopilot' for the premium workspace",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "pricing",
+    "name": "Revenue autopilot is listed on Premium Plus without 'Coming soon'",
+    "ok": true,
+    "evidence": "1 item(s)"
+  },
+  {
+    "area": "pricing",
+    "name": "Outcome billing still shows 'Coming soon'",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "gate",
+    "name": "pro workspace sees the upgrade prompt for Revenue autopilot",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "gate",
+    "name": "pro workspace makes no /revenue-autopilot/ call",
+    "ok": true,
+    "evidence": "calls: 0"
+  },
+  {
+    "area": "gate",
+    "name": "pro workspace has no autopilot controls",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "gate",
+    "name": "pro workspace ROI page has no 'Recovered by autopilot' block",
+    "ok": true,
+    "evidence": ""
+  },
+  {
+    "area": "sanity",
+    "name": "pro: no HTTP 402 on the pages it can reach",
+    "ok": true,
+    "evidence": "402s 0"
+  },
+  {
+    "area": "sanity",
+    "name": "premium: no HTTP 402, no 5xx and no unexpected console errors on the autopilot and ROI pages",
+    "ok": true,
+    "evidence": "402s 0, unexpected console errors 0, expected 409 from the refused paused approval 1"
+  }
+]

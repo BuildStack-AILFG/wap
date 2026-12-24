@@ -109,7 +109,7 @@ export const EVERY_PLAN = [
 ];
 
 /** Shown with a "Coming soon" badge on the plan that includes them. They are not switched on yet. */
-export const COMING_SOON: FeatureKey[] = ["revenue_autopilot", "outcome_billing"];
+export const COMING_SOON: FeatureKey[] = ["outcome_billing"];
 
 export const ENTERPRISE_EXTRAS = ["Custom limits & invoicing", "Guided onboarding & migration", "Security review & DPA", "Named account manager"];
 

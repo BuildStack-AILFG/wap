@@ -1,8 +1,8 @@
-# Release plan: Phase 0 to 2E (not deployed)
+# Release plan: Phase 0 to 3A (not deployed)
 
 Status: documents only. Nothing here has been deployed. This plan is for the release owner to follow when they choose to release.
-Branch: `feature/pro-phase2e` (built on `feature/pro-phase2d`, `feature/pro-phase2c` and earlier). Nothing is pushed or merged.
-Migration head at release: **0014** (`0014_max_templates_quota`, down_revision `0013`).
+Branch: `feature/pro-phase3a` (built on `feature/pro-phase2e`, `feature/pro-phase2d`, `feature/pro-phase2c` and earlier). Nothing is pushed or merged.
+Migration head at release: **0015** (`0015_revenue_autopilot`, down_revision `0014`). Phase 3A adds migration 0015; see `docs/PHASE3A_REVENUE_AUTOPILOT.md`.
 
 ## 1. Deploy order
 
@@ -20,11 +20,12 @@ Follow this order exactly. Each step has a stop condition. Do not go to the next
    ```powershell
    cd backend
    $env:DATABASE_URL_SYNC = "<production sync URL>"   # set only in this shell; never commit it
-   .venv\Scripts\python.exe -m alembic current          # expect 0013
-   .venv\Scripts\python.exe -m alembic upgrade head     # to 0014
-   .venv\Scripts\python.exe -m alembic current          # expect 0014 (head)
+   .venv\Scripts\python.exe -m alembic current          # expect 0014
+   .venv\Scripts\python.exe -m alembic upgrade head     # to 0015
+   .venv\Scripts\python.exe -m alembic current          # expect 0015 (head)
    ```
    Check: `SELECT id, quotas::jsonb ->> 'max_templates' FROM plans ORDER BY id;` must return 10, 10, 10, 25, 50, 100, 999999 and 999999 for free, trial, starter, growth, pro, premium, scale and enterprise. **Stop** if any row is missing its value.
+   Check: `\dt autopilot_*` lists `autopilot_plays`, `autopilot_sends` and `autopilot_snapshots`, all empty on the first day. **Stop** if any is missing.
 4. **Deploy the backend** (the same build that was tested on `wa_test`). Start it. Check `GET /api/health` returns OK (it checks database reachability), and that the scheduler log shows a tick.
 5. **Deploy the frontend** (the Next.js build from the same commit). Check the public pricing page and the dashboard load.
 6. **Set the environment variables** (section 2) before step 4 if they are read at start-up.
@@ -33,7 +34,7 @@ Follow this order exactly. Each step has a stop condition. Do not go to the next
 
 ## 2. Environment variables and settings
 
-Add these before the backend starts. Existing variables are unchanged.
+Add these before the backend starts. Existing variables are unchanged. Phase 3A adds **no** environment variable.
 
 | Variable | Needed for | Required? | Notes |
 |----------|------------|-----------|-------|
@@ -51,7 +52,13 @@ Add these before the backend starts. Existing variables are unchanged.
 
 - `onboarding_ai_calls_per_run`: the AI call cap per onboarding run. Default **6**, clamped to 0 to 50. It is read from `platform_settings` each time. No change is needed at release. Set it only if you want a different cap.
 
-No new environment variable is added by the migration. Migration 0014 only changes the plan quota JSON.
+No new environment variable is added by the migration. Migration 0014 only changes the plan quota JSON. Migration 0015 only adds three new tables.
+
+**Phase 3A settings (no release action needed; they are per workspace and owner-editable):**
+
+- Per-workspace `revenue_autopilot` settings, stored in the workspace's settings JSON. They exist only for workspaces that have the `revenue_autopilot` feature (internal plan `premium`, shown as Premium Plus). Defaults: daily caps payment_recovery 50, renewal_reminder 50, lead_followup 25, win_back 25; monthly budget ₹1,000 (`100000` paise, an estimate); quiet hours 10:00 to 20:00 in the business timezone; 72 hours between autopilot messages to one customer. Each has a server-side maximum (daily cap 1,000; monthly budget ₹100,000).
+- Scheduler job `revenue_autopilot` (in `app/services/scheduler.py`). It runs with the other jobs, so `SCHEDULER_ENABLED=false` stops it. It scans each workspace at most every 6 hours and runs the approved plays at most every 10 minutes.
+- Cost estimates are constants in code (`app/services/revenue_autopilot/plays.py`, `COST_PAISE`): marketing ₹0.80, utility ₹0.15, in-window AI 0. They are labelled as estimates on the page. Changing them needs a code change and a release.
 
 ## 3. Migration verification on a staging copy of production
 
@@ -59,10 +66,10 @@ Do this on a copy of production, never on production itself first.
 
 1. Restore the production backup into a new staging database (for example `talkforgrow_staging_release`). Do not restore over any existing staging database you use for QA.
 2. Point `DATABASE_URL_SYNC` at the staging copy only.
-3. Run `alembic current` (expect 0013), then `alembic upgrade head` (to 0014), then `alembic current` (expect 0014).
+3. Run `alembic current` (expect 0014), then `alembic upgrade head` (to 0015), then `alembic current` (expect 0015).
 4. Check the `max_templates` values (section 1, step 3). Check that the other quota keys and the plan prices are unchanged. Compare a few rows against the backup.
-5. Count rows before and after for `plans`, `tenants`, `whatsapp_templates` and `onboarding_items`. The counts must match. This migration only changes `plans.quotas`.
-6. Run the downgrade on the staging copy, then the upgrade again. Both must finish without error. Expected result of the downgrade: the `max_templates` key is removed from every plan and nothing else changes.
+5. Count rows before and after for `plans`, `tenants`, `whatsapp_templates` and `onboarding_items`. The counts must match. Migration 0014 only changes `plans.quotas`; migration 0015 only adds the three `autopilot_*` tables, which must be empty after the upgrade.
+6. Run the downgrade of 0015 on the staging copy, then the upgrade again. Both must finish without error. Expected result of the 0015 downgrade: the three `autopilot_*` tables are dropped (this is the autopilot history; see section 5). Then downgrade 0014 and upgrade to 0015 again. The 0014 downgrade removes the `max_templates` key from every plan and nothing else changes.
 7. Run the backend smoke checks (section 4) against the staging copy.
 
 **Stop and do not deploy** if any step fails, or if the plan prices or other quota values differ from the backup.
@@ -74,11 +81,11 @@ Run on production with a test workspace per plan (or your own workspace on each 
 **All plans**
 - [ ] Log in, dashboard loads, no error banner.
 - [ ] No HTTP 402 responses and no console errors on the pages the plan includes. A page the plan does not include must not call a gated API at all (check the network tab).
-- [ ] Public pricing page shows the four plans with the O7 copy, and "Coming soon" beside revenue autopilot and outcome billing.
+- [ ] Public pricing page shows the four plans with the O7 copy, and "Coming soon" beside outcome billing only (revenue autopilot is no longer marked "Coming soon", Phase 3A).
 - [ ] Contacts list, inbox and one broadcast draft work.
 
 **Free and trial**
-- [ ] Gated pages (ROI, owner briefing, AI actions, onboarding) show the upgrade card, and do not call gated APIs (check the network tab).
+- [ ] Gated pages (ROI, owner briefing, AI actions, onboarding, revenue autopilot) show the upgrade card, and do not call gated APIs (check the network tab).
 - [ ] Creating templates works up to 10 and the 11th is blocked with "Your plan allows 10 templates. Upgrade your plan to add more."
 
 **Starter**
@@ -94,7 +101,7 @@ Run on production with a test workspace per plan (or your own workspace on each 
 - [ ] Template limit is 50.
 
 **Premium (shown as Premium Plus)**
-- [ ] Revenue autopilot and outcome billing show "Coming soon" and are not switched on.
+- [ ] Outcome billing shows "Coming soon" and is not switched on. Revenue autopilot is on (Phase 3A); see the revenue autopilot checks above.
 - [ ] Template limit is 100.
 - [ ] Renewal of the current plan from billing works (quote and checkout are not refused with 403).
 
@@ -106,18 +113,30 @@ Run on production with a test workspace per plan (or your own workspace on each 
 - [ ] Hour picker offers 06:00 to 23:00 only.
 - [ ] Enabling the briefing without the opt-in box is refused.
 
+**Revenue autopilot (Phase 3A; premium workspace)**
+- [ ] `/dashboard/revenue-autopilot` loads for the premium owner. The header shows "On the table" and "Recovered this month". Only owners and admins see the page.
+- [ ] Approving a play creates one first-batch review. Nothing is sent at approval. Approving the review lets the next scheduled run send within the caps.
+- [ ] The global "Pause all" switch stops every send while it is on. Turning it off resumes the plays.
+- [ ] A customer who has opted out, or who has no WhatsApp opt-in, is never messaged by autopilot.
+- [ ] `/dashboard/roi` shows "Recovered by autopilot" for the premium workspace only.
+
+**Revenue autopilot, other plans**
+- [ ] Starter, Growth and Pro owners see the upgrade prompt on `/dashboard/revenue-autopilot`, and the page makes no `/revenue-autopilot/` call (check the network tab). The ROI page shows no autopilot block.
+- [ ] `/pricing`: revenue autopilot is listed on Premium Plus without "Coming soon". Outcome billing still shows "Coming soon".
+
 ## 5. Rollback plan
 
 **Trigger a rollback** if a paying customer cannot use the product, the database has errors, or the migration result in section 1 step 3 fails.
 
 Rollback is in this order:
 
-1. **Stop new work:** stop the backend, or set `SCHEDULER_ENABLED=false` and restart, so no onboarding go-live, broadcast or template submission runs during the rollback.
-2. **Redeploy the previous backend and frontend builds** (the Phase 2C commit `4e758fa`, or the last release tag you deployed).
+1. **Stop new work:** stop the backend, or set `SCHEDULER_ENABLED=false` and restart, so no onboarding go-live, broadcast, template submission or revenue autopilot send runs during the rollback.
+2. **Redeploy the previous backend and frontend builds** (the Phase 2E commit `1648f56`, or the last release tag you deployed).
 3. **Decide on the database:**
    - **Preferred:** restore the backup taken in section 1 step 1. This returns the database exactly to its state before the release. Accept that any data written after the backup is lost, and tell owners.
-   - **Alternative:** downgrade migration 0014 with `alembic downgrade 0013`. This is safe for data: the downgrade only removes the `max_templates` key from the `plans.quotas` JSON. It does not delete templates, items, broadcasts or payments.
-4. **Refusal rules for the downgrade:** migration 0014's downgrade has **no refusal rule**. It always runs. This is deliberate: the old code does not read `max_templates`, so it is safe to remove. Do not add a guard that blocks the downgrade unless the old code is changed to read the key.
+   - **Alternative, phase 3A only:** downgrade migration 0015 with `alembic downgrade 0014`. This drops the `autopilot_plays`, `autopilot_sends` and `autopilot_snapshots` tables. **It is not data-safe for autopilot history:** the send records and the attribution figures are lost. Payment links, orders, contacts and messages are not touched, because autopilot only reads and records against them. Old code does not read these tables, so nothing else breaks. Tell owners that the revenue autopilot history is gone.
+   - **Alternative, older phases:** downgrade migration 0014 with `alembic downgrade 0013`. This is safe for data: the downgrade only removes the `max_templates` key from the `plans.quotas` JSON. It does not delete templates, items, broadcasts or payments.
+4. **Refusal rules for the downgrade:** migration 0014's downgrade has **no refusal rule**. It always runs. This is deliberate: the old code does not read `max_templates`, so it is safe to remove. Do not add a guard that blocks the downgrade unless the old code is changed to read the key. Migration 0015 has no refusal rule either; it drops only the autopilot tables, as described above.
 5. After the rollback, run the smoke checks in section 4 for the plans that matter most, and confirm `alembic current` shows the expected revision.
 
 **Known effect of a rollback:** templates created after the release stay in the database. Old code does not limit template creation, so nothing is blocked after a rollback.
@@ -148,3 +167,5 @@ Do not promise anything beyond this text. Do not mention the other plan renames 
 - No change to plan prices or existing quotas (other than adding `max_templates`).
 - No change to the Meta webhook or the Embedded Signup flow beyond what is in the release notes.
 - Razorpay keys and mode are not changed by this release.
+- Revenue autopilot does not bill anyone. It is shown on the ROI dashboard only. Outcome billing stays "Coming soon".
+- Autopilot never creates payment links. It only reminds about links that already exist. It sends only through the tools executor, the send eligibility rules and the WhatsApp messaging layer. It is off until a workspace owner approves a play.

@@ -225,6 +225,9 @@ async def _handle_inbound_message(db: AsyncSession, account: WhatsAppAccount, m:
         if not contact.opted_out:
             contact.opted_out, contact.opted_out_at = True, now
             await outbound_webhooks.emit(account.tenant_id, "contact_opted_out", {"phone": contact.phone, "contact_id": str(contact.id)})
+        # Phase 3A: a STOP also cancels any revenue-autopilot send to this contact that is still queued.
+        from app.services.revenue_autopilot import engine as revenue_autopilot
+        await revenue_autopilot.cancel_queued_for_contact(db, contact.id)
     elif opt_in:
         payload["opt_in"] = True
         contact.opted_out, contact.opted_out_at = False, None

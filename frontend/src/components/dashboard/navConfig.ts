@@ -101,6 +101,7 @@ export const NAV_GROUPS: NavGroup[] = [
           { id: "sales-reports", label: "Sales Reports", href: "/dashboard/sales-reports", icon: TrendingUp },
           { id: "roi", label: "ROI", href: "/dashboard/roi", icon: LineChart },
           { id: "ai-actions", label: "AI actions", href: "/dashboard/ai-actions", icon: Bot },
+          { id: "revenue-autopilot", label: "Revenue autopilot", href: "/dashboard/revenue-autopilot", icon: Zap },
           { id: "onboarding", label: "Set up with AI", href: "/dashboard/onboarding", icon: Sparkles },
         ],
       },

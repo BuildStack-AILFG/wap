@@ -443,3 +443,7 @@ register(ToolSpec("create_automation_draft", "Save a draft automation from text 
                   AutomationDraft, _create_automation_draft, feature="playbooks", min_role="admin"))
 register(ToolSpec("create_template_draft", "Save a WhatsApp template as a draft (not submitted). Same name returns the existing draft.",
                   "write", TemplateDraft, _create_template_draft, feature="playbooks", min_role="admin"))
+
+# Phase 3A: the revenue autopilot's run_play tool (registered here so the executor has it at startup).
+from app.services.revenue_autopilot import tool as _revenue_autopilot_tool  # noqa: E402,F401
+

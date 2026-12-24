@@ -46,6 +46,18 @@ async def classify(db: AsyncSession, tenant: Tenant, broadcast_id: uuid.UUID) ->
     return {"required": required, "eligible": eligible, "opted_out": opted_out, "no_opt_in": no_opt_in}
 
 
+def autopilot_block_reason(contact: Contact | None) -> str | None:
+    """Phase 3A: revenue autopilot sends always need an explicit opt-in (no setting can switch this off). Returns the skip reason,
+    or None when the contact may be messaged by autopilot."""
+    if contact is None:
+        return "no_contact"
+    if contact.opted_out:
+        return "opted_out"
+    if contact.whatsapp_opt_in is not True:
+        return "no_opt_in"
+    return None
+
+
 def describe(name: str, c: dict) -> str:
     skipped = len(c["opted_out"]) + len(c["no_opt_in"])
     return (f"Send campaign '{name}' now: {len(c['eligible'])} eligible, {skipped} skipped (no opt-in / opted out: "
