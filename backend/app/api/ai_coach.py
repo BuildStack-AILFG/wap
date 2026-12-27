@@ -7,7 +7,7 @@ knowledge-source limit applies. A suggestion that is only drafted, edited or dis
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -75,7 +75,7 @@ async def list_reports(ctx: Ctx = Depends(require_manager), db=Depends(get_db)) 
 async def run_now(ctx: Ctx = Depends(require_manager), db=Depends(get_db)) -> dict:
     """Build this week's report now, if it does not exist yet. The weekly job does the same on Monday."""
     tenant = await _tenant(db, ctx)
-    now = datetime.now(ai_coach.timezone.utc)
+    now = datetime.now(timezone.utc)
     local = now.astimezone(team_hub.tenant_tz(tenant))
     if await ai_coach.report_for_week(db, tenant, ai_coach.week_start(local)) is not None:
         raise HTTPException(status_code=409, detail={"error": "This week's report already exists. The next one is made on Monday.", "code": "already_this_week"})
@@ -117,7 +117,7 @@ async def accept(sid: uuid.UUID, ctx: Ctx = Depends(require_manager), db=Depends
         raise HTTPException(status_code=409, detail={"error": res.message, "code": res.error_code})
     s.status = "accepted"
     s.decided_by = ctx.user_id
-    s.decided_at = datetime.now(ai_coach.timezone.utc)
+    s.decided_at = datetime.now(timezone.utc)
     await db.commit()
     return {**_sugg_out(s), "knowledge": res.data}
 
@@ -130,6 +130,6 @@ async def dismiss(sid: uuid.UUID, ctx: Ctx = Depends(require_manager), db=Depend
         raise HTTPException(status_code=409, detail={"error": "This suggestion was already decided.", "code": "already_decided"})
     s.status = "dismissed"
     s.decided_by = ctx.user_id
-    s.decided_at = datetime.now(ai_coach.timezone.utc)
+    s.decided_at = datetime.now(timezone.utc)
     await db.commit()
     return _sugg_out(s)

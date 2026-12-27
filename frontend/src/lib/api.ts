@@ -878,6 +878,7 @@ export type ReviewOverview = {
   title: string; description: string; category: string; frequency: string;
   status: string; problem: string | null; problem_text: string | null;
   template_id: string | null; first_batch_status: string; pending_review_id: string | null;
+  template: { id: string; name: string; status: string; source: "selected" | "draft"; rejection_reason: string | null } | null;
   review_link: string | null; review_link_valid: boolean; stats: ReviewStats;
 };
 export const reviewEngine = {
@@ -890,6 +891,13 @@ export const reviewEngine = {
   revoke: () => request<{ ok: boolean }>("/review-engine/plays/review_request/revoke", { method: "POST" }),
   approveReview: (id: string) => request<{ ok: boolean; message?: string }>(`/review-engine/reviews/${id}/approve`, { method: "POST" }),
   rejectReview: (id: string) => request<{ ok: boolean; paused: boolean }>(`/review-engine/reviews/${id}/reject`, { method: "POST" }),
+  createTemplateDraft: () => request<{ id: string; name: string; status: string }>("/review-engine/template/draft", { method: "POST" }),
+};
+
+// ---- Phase 3B: voice notes banner ---------------------------------------------------------------------------------------------
+export type VoiceStatus = { enabled: boolean; limit_minutes: number; used_minutes: number; over_limit: boolean };
+export const voice = {
+  status: () => request<VoiceStatus>("/voice/status"),
 };
 
 // ---- Phase 3B: AI coach (weekly report and draft FAQ suggestions) -------------------------------------------------------

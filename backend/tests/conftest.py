@@ -37,10 +37,26 @@ from app.services.whatsapp import graph  # noqa: E402
 APP_SECRET = "test-app-secret"
 
 
+# One pytest session at a time on a test database. The schema is dropped and rebuilt at the start of every session, so two sessions
+# on the same database would drop each other's schema mid-run. The lock is a session-level advisory lock on the test database,
+# held on this connection for the whole run and released when the run ends.
+TEST_DB_LOCK_KEY = 9187766001
+_LOCK_ENGINE = None
+_LOCK_CONN = None
+
+
 def pytest_sessionstart(session):  # noqa: ARG001
     """Fresh schema + migrations + plan seed, once per run."""
+    global _LOCK_ENGINE, _LOCK_CONN
     env = {**os.environ}
     import sqlalchemy as sa
+    _LOCK_ENGINE = sa.create_engine(env["DATABASE_URL_SYNC"])
+    _LOCK_CONN = _LOCK_ENGINE.connect()
+    if not _LOCK_CONN.execute(sa.text("SELECT pg_try_advisory_lock(:k)"), {"k": TEST_DB_LOCK_KEY}).scalar():
+        _LOCK_CONN.close()
+        _LOCK_ENGINE.dispose()
+        _LOCK_CONN = _LOCK_ENGINE = None
+        pytest.exit("another test session is using wa_test (the test database). Wait for it to finish, then run again.", returncode=3)
     eng = sa.create_engine(env["DATABASE_URL_SYNC"])
     with eng.begin() as c:
         c.execute(sa.text("DROP SCHEMA public CASCADE"))
@@ -48,6 +64,24 @@ def pytest_sessionstart(session):  # noqa: ARG001
     eng.dispose()
     for cmd in ([sys.executable, "-m", "alembic", "upgrade", "head"], [sys.executable, "scripts/seed_plans.py"]):
         subprocess.run(cmd, cwd=ROOT, env=env, check=True, capture_output=True)
+    # Fail the whole run at once if an index the code relies on is missing (Phase 3B run 3 failed on it mid-run).
+    eng = sa.create_engine(env["DATABASE_URL_SYNC"])
+    with eng.connect() as c:
+        present = {r[0] for r in c.execute(sa.text("SELECT indexname FROM pg_indexes WHERE tablename = 'followup_enrollments'"))}
+    eng.dispose()
+    if "uq_followup_active_enrollment" not in present:
+        raise RuntimeError(f"test schema is missing uq_followup_active_enrollment after migrations; indexes: {sorted(present)}")
+
+
+def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001
+    """Release the test-database lock taken at session start."""
+    global _LOCK_ENGINE, _LOCK_CONN
+    if _LOCK_CONN is not None:
+        import sqlalchemy as sa
+        _LOCK_CONN.execute(sa.text("SELECT pg_advisory_unlock(:k)"), {"k": TEST_DB_LOCK_KEY})
+        _LOCK_CONN.close()
+        _LOCK_ENGINE.dispose()
+        _LOCK_CONN = _LOCK_ENGINE = None
 
 
 def pytest_collection_modifyitems(items):

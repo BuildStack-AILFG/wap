@@ -16,6 +16,7 @@ from app.api import revenue_autopilot as revenue
 from app.api.deps import Ctx, get_db, require_manager
 from app.models.ai_action import AiPendingAction
 from app.models.autopilot import AutopilotPlay
+from app.models.template import WhatsAppTemplate
 from app.services import entitlements, review_engine
 from app.services.revenue_autopilot import engine
 from app.services.revenue_autopilot import plays as P
@@ -30,6 +31,28 @@ class ReviewSettingsPatch(BaseModel):
 
 async def _tenant(db, ctx: Ctx):
     return await revenue._tenant(db, ctx)
+
+
+async def _template_summary(db, tenant, play) -> dict | None:
+    """The template the play uses, or else the review template drafted here. Status tells the owner whether it can run yet."""
+    if play is not None and play.template_id is not None:
+        row, source = await db.get(WhatsAppTemplate, play.template_id), "selected"
+    else:
+        draft = ((tenant.settings or {}).get(review_engine.SETTING) or {}).get(review_engine.DRAFT_KEY)
+        row, source = (await db.get(WhatsAppTemplate, uuid.UUID(draft)) if draft else None), "draft"
+    if row is None:
+        return None
+    return {"id": str(row.id), "name": row.name, "status": row.status, "source": source,
+            "rejection_reason": row.meta_rejection_reason}
+
+
+@router.post("/template/draft")
+async def create_template_draft(ctx: Ctx = Depends(require_manager), db=Depends(get_db)) -> dict:
+    """A DRAFT review template with the link variable and the "Tell us privately" quick reply. Never submitted or sent from here."""
+    tenant = await _tenant(db, ctx)
+    row = await review_engine.draft_template(db, tenant)
+    await db.commit()
+    return {"id": str(row.id), "name": row.name, "status": row.status}
 
 
 @router.get("/overview")
@@ -51,6 +74,7 @@ async def overview(ctx: Ctx = Depends(require_manager), db=Depends(get_db)) -> d
         "problem": problem,
         "problem_text": engine.PROBLEM_TEXT.get(problem) if problem else None,
         "template_id": str(play.template_id) if play and play.template_id else None,
+        "template": await _template_summary(db, tenant, play),
         "first_batch_status": play.first_batch_status if play else "none",
         "pending_review_id": str(review.id) if review else None,
         "review_link": link or None,

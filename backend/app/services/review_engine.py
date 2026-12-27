@@ -44,6 +44,38 @@ def valid_review_url(url: str | None) -> bool:
     return host in ALLOWED_HOSTS or host.endswith(".google.com")
 
 
+PRIVATE_BUTTON_TEXT = "Tell us privately"  # the quick-reply button on the review template (the text Meta returns on a tap)
+DRAFT_KEY = "draft_template_id"  # the last review template drafted for this workspace, inside tenants.settings[SETTING]
+REVIEW_TEMPLATE_NAME = "review_request"
+REVIEW_TEMPLATE_BODY = (
+    "Hi {{1}}, thank you for choosing us! If you have a minute, please leave us a Google review: {{2}}\n\n"
+    "Want to tell us something privately instead? Tap \"Tell us privately\" and a person will reply."
+)
+REVIEW_TEMPLATE_EXAMPLES = ["Asha", "https://g.page/r/example/review"]
+
+
+async def draft_template(db: AsyncSession, tenant: Tenant):
+    """A DRAFT review_request template (MARKETING): the link variable, and the "Tell us privately" quick reply. Nothing is submitted
+    to Meta here; the owner submits it from Templates, and the play starts only once the template is approved."""
+    from app.models.template import WhatsAppTemplate
+    from app.services import quotas, template_autopilot
+    from app.services.whatsapp.templates import validate_template
+
+    buttons = [{"type": "quick_reply", "text": PRIVATE_BUTTON_TEXT}]
+    name = await template_autopilot.unique_name(db, tenant.id, "en", REVIEW_TEMPLATE_NAME)
+    validate_template(name=name, category="MARKETING", body=REVIEW_TEMPLATE_BODY, header_type="none", header_text=None, footer=None,
+                      buttons=buttons, body_examples=REVIEW_TEMPLATE_EXAMPLES, header_example=None)
+    await quotas.enforce_template_create(db, tenant.id)
+    row = WhatsAppTemplate(tenant_id=tenant.id, name=name, language="en", category="MARKETING", body=REVIEW_TEMPLATE_BODY,
+                           header_type="none", footer=None, buttons=buttons, body_examples=REVIEW_TEMPLATE_EXAMPLES, components=[], status="draft")
+    db.add(row)
+    await db.flush()
+    current = dict((tenant.settings or {}).get(SETTING) or {})
+    tenant.settings = {**(tenant.settings or {}), SETTING: {**current, DRAFT_KEY: str(row.id)}}
+    flag_modified(tenant, "settings")
+    return row
+
+
 def review_url(tenant: Tenant) -> str:
     return str(((tenant.settings or {}).get(SETTING) or {}).get("google_review_url") or "")
 
@@ -57,6 +89,22 @@ def set_review_url(tenant: Tenant, url: str) -> None:
 def is_private_feedback(text: str | None) -> bool:
     """The customer chose the private option. Matched on the offer's own words, so a Google review never counts as private feedback."""
     return PRIVATE_PHRASE in (text or "").strip().lower()
+
+
+def _norm(value: object) -> str:
+    return " ".join(str(value or "").split()).strip().lower()
+
+
+def is_private_reply(msg) -> bool:
+    """Primary: the customer tapped the review template's "Tell us privately" quick reply. Meta sends the tap as a button message whose
+    payload carries the button's id or label. Fallback: a typed text containing the phrase (a customer who types instead of tapping).
+    A button tap with any other payload is not private feedback, and neither is a text without the phrase."""
+    if msg.type == "button":
+        payload = msg.payload or {}
+        return _norm(payload.get("reply_id")) == PRIVATE_PHRASE or _norm(payload.get("reply_title")) == PRIVATE_PHRASE
+    if msg.type == "text":
+        return is_private_feedback(msg.body)
+    return False
 
 
 async def stats(db: AsyncSession, tenant: Tenant, now: datetime) -> dict:

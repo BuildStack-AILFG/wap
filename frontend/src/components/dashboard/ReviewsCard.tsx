@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Alert, Badge, Button, Card, Field, Input, Select, Spinner, Stat, useUi } from "@/components/ui/kit";
 import { errorMessage, reviewEngine, templates, type ReviewOverview, type Template } from "@/lib/api";
 import { useHasFeature } from "@/components/dashboard/UpgradeGate";
+
+const TEMPLATE_TONE: Record<string, "green" | "yellow" | "red" | "gray"> = { draft: "gray", pending: "yellow", approved: "green", rejected: "red", paused: "yellow", disabled: "gray" };
 
 /** Reviews card (Phase 3B). Shown on the AI actions page for plans with the review engine. Nothing here decides who gets the link:
  *  the review request goes to every eligible customer (Google policy). The private option is a separate line of the message. */
@@ -67,6 +70,27 @@ function ReviewsCardBody() {
       </div>
 
       {data.problem_text && <div className="mt-3"><Alert tone="yellow">{data.problem_text}</Alert></div>}
+
+      <div className="mt-4">
+        {data.template ? (
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+            <span className="text-white/60">Review template:</span>
+            <span className="text-white">{data.template.name}</span>
+            <Badge tone={TEMPLATE_TONE[data.template.status] ?? "gray"}>{data.template.status}</Badge>
+            {data.template.status === "draft" && (
+              <Link className="underline" href="/dashboard/templates">Submit it in Templates for Meta&apos;s approval</Link>
+            )}
+            {data.template.status === "rejected" && data.template.rejection_reason && (
+              <span className="text-white/60">Meta said: {data.template.rejection_reason}</span>
+            )}
+            {data.template.status === "pending" && <span className="text-white/60">Waiting for Meta. The play starts once it is approved.</span>}
+          </div>
+        ) : (
+          <Button size="sm" variant="soft" loading={busy === "draft"} onClick={() => run("draft", () => reviewEngine.createTemplateDraft(), "Review template drafted. Submit it from Templates.")}>
+            Create review template draft
+          </Button>
+        )}
+      </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <Field label="Your Google review link" hint="Must start with https:// and point to Google (for example a g.page link).">

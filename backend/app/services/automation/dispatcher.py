@@ -148,7 +148,7 @@ async def run(db: AsyncSession, tenant: Tenant, account: WhatsAppAccount, conv: 
         text = msg.transcript.strip()
 
     # 1d — review engine (Phase 3B): "Tell us privately" is private feedback for a person. Nothing automatic answers it, the AI included.
-    if msg.type == "text" and review_engine.is_private_feedback(text) and await entitlements.has_feature(db, tenant, review_engine.FEATURE):
+    if msg.type in ("text", "button") and review_engine.is_private_reply(msg) and await entitlements.has_feature(db, tenant, review_engine.FEATURE):
         return await _private_feedback(db, tenant, conv, contact, msg)
 
     # 2 — resume a waiting flow. A question typed where a button tap was expected isn't an answer: the flow keeps waiting

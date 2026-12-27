@@ -3,6 +3,7 @@ import AuthGuard from "@/components/dashboard/AuthGuard";
 import Sidebar from "@/components/dashboard/Sidebar";
 import { RouteGate } from "@/components/dashboard/UpgradeGate";
 import TopBar from "@/components/dashboard/TopBar";
+import VoiceLimitBanner from "@/components/dashboard/VoiceLimitBanner";
 import { UiProvider } from "@/components/ui/kit";
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <TopBar />
           <div className="flex min-h-0 flex-1">
             <Sidebar />
-            <main className="min-w-0 flex-1 overflow-y-auto"><RouteGate>{children}</RouteGate></main>
+            <main className="min-w-0 flex-1 overflow-y-auto"><VoiceLimitBanner /><RouteGate>{children}</RouteGate></main>
           </div>
         </div>
       </UiProvider>

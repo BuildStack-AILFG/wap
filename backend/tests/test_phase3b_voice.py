@@ -249,3 +249,31 @@ async def test_the_audio_is_not_stored_only_the_transcript_and_the_media_id(wsa,
     msg = await _last_in(wsa)
     assert msg.media_id == "mediaVoiceC"
     assert "OggS" not in repr(msg.payload)
+
+
+# ---- Part A (3B.1 item 2): the in-app banner's status for voice minutes ------------------------------------------------------------
+
+async def test_voice_status_reports_the_limit_for_pro_and_stays_quiet_under_it(wsa):
+    await set_plan(wsa, "pro")
+    body = (await wsa.get("/voice/status")).json()
+    assert body["enabled"] is True and body["limit_minutes"] == 300 and body["over_limit"] is False
+
+
+async def test_voice_status_is_over_limit_once_the_monthly_minutes_are_used(wsa):
+    from sqlalchemy.orm.attributes import flag_modified
+    from tests.test_phase3a import _tid
+    await set_plan(wsa, "pro")
+    async with await db_session() as db:
+        from app.models.tenant import Tenant
+        tenant = await db.get(Tenant, await _tid(wsa))
+        tenant.settings = {**(tenant.settings or {}), "voice_usage": {voice._month_key(): 300 * 60}}
+        flag_modified(tenant, "settings")
+        await db.commit()
+    body = (await wsa.get("/voice/status")).json()
+    assert body["over_limit"] is True and body["used_minutes"] >= 300
+
+
+async def test_voice_status_never_shows_the_banner_on_a_plan_without_voice_notes(wsa):
+    await set_plan(wsa, "starter")
+    body = (await wsa.get("/voice/status")).json()
+    assert body["enabled"] is False and body["over_limit"] is False
