@@ -330,7 +330,7 @@ async def test_payment_links_end_to_end(wsa, rzp):
 
 
 @pytest.mark.paid
-async def test_payment_link_paid_via_the_workspace_webhook_and_poller(wsa, app_client, rzp):
+async def test_payment_link_paid_via_the_workspace_webhook_and_poller(wsa, app_client, rzp, isolated_open_payment_links):
     await wsa.put("/payments/settings", json={"key_id": OWN_KEYS[0], "key_secret": OWN_KEYS[1]})
     integ = (await wsa.put("/integrations/razorpay", json={"secret": "hook-secret"})).json()
     a = (await wsa.post("/payments/links", json={"amount": 10000, "description": "A"})).json()
@@ -350,7 +350,7 @@ async def test_payment_link_paid_via_the_workspace_webhook_and_poller(wsa, app_c
         await db.execute(update(PaymentLink).where(PaymentLink.status == "created").values(updated_at=datetime.now(timezone.utc) - timedelta(hours=1)))
         await db.commit()
     from app.services import payment_links
-    assert await payment_links.poll_open_links() == 1
+    await payment_links.poll_open_links()  # the batch may hold other tests' links; this test asserts only on its own
     assert next(x for x in (await wsa.get("/payments/links")).json() if x["id"] == b["id"])["status"] == "paid"
 
 

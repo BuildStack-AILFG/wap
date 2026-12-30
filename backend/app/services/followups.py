@@ -16,7 +16,7 @@ import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
@@ -97,7 +97,10 @@ async def enroll(db: AsyncSession, seq: FollowupSequence, contact: Contact, *, s
     stmt = (pg_insert(FollowupEnrollment)
             .values(id=eid, tenant_id=seq.tenant_id, sequence_id=seq.id, contact_id=contact.id, status="active", step_index=0, sent_count=0,
                     next_run_at=utcnow() + timedelta(minutes=int(seq.steps[0].get("delay_minutes") or 0)), source=source, log=[])
-            .on_conflict_do_nothing(index_elements=["sequence_id", "contact_id"], index_where=FollowupEnrollment.status == "active")
+            # The predicate must be a SQL literal, not a bound parameter: with a generic plan (asyncpg prepares statements and Postgres
+            # switches to one after a few executions on a connection) Postgres cannot prove that a parameter implies the partial index's
+            # predicate, and the insert fails with "no unique or exclusion constraint matching the ON CONFLICT specification".
+            .on_conflict_do_nothing(index_elements=["sequence_id", "contact_id"], index_where=text("status = 'active'"))
             .returning(FollowupEnrollment.id))
     if (await db.execute(stmt)).scalar_one_or_none() is None:
         return None

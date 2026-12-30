@@ -73,6 +73,73 @@ def pytest_sessionstart(session):  # noqa: ARG001
         raise RuntimeError(f"test schema is missing uq_followup_active_enrollment after migrations; indexes: {sorted(present)}")
 
 
+# ---- diagnostics for the follow-up index failure (off unless an env var names a log file) -------------------------------------------
+# TEST_INDEX_PROBE_LOG: before and after every test, record whether uq_followup_active_enrollment exists, and the first test
+#   after which it is gone. TEST_DIAG_LOG: when a test fails with an ON CONFLICT error, record the schema context and the index on
+#   the exact followup_enrollments oid, so a missing or mismatched index can be told apart from a search_path problem.
+_PROBE_LOG = os.environ.get("TEST_INDEX_PROBE_LOG")
+_DIAG_LOG = os.environ.get("TEST_DIAG_LOG")
+_DIAG_STATE = {"engine": None, "gone_reported": False}
+
+
+def _diag_engine():
+    import sqlalchemy as sa
+    if _DIAG_STATE["engine"] is None:
+        _DIAG_STATE["engine"] = sa.create_engine(os.environ["DATABASE_URL_SYNC"])
+    return _DIAG_STATE["engine"]
+
+
+def _index_present() -> bool:
+    import sqlalchemy as sa
+    with _diag_engine().connect() as c:
+        return c.execute(sa.text("SELECT count(*) FROM pg_indexes WHERE indexname = 'uq_followup_active_enrollment'")).scalar() == 1
+
+
+def _write(path: str, record: dict) -> None:
+    import json
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(record, default=str) + "\n")
+
+
+def pytest_runtest_setup(item):
+    if _PROBE_LOG:
+        _write(_PROBE_LOG, {"at": "setup", "test": item.nodeid, "index_present": _index_present()})
+
+
+def pytest_runtest_teardown(item, nextitem):  # noqa: ARG001
+    if _PROBE_LOG:
+        present = _index_present()
+        _write(_PROBE_LOG, {"at": "teardown", "test": item.nodeid, "index_present": present})
+        if not present and not _DIAG_STATE["gone_reported"]:
+            _DIAG_STATE["gone_reported"] = True
+            _write(_PROBE_LOG, {"event": "index_gone_after", "test": item.nodeid})
+
+
+def pytest_runtest_makereport(item, call):
+    if not _DIAG_LOG or call.when != "call" or call.excinfo is None:
+        return
+    message = str(call.excinfo.value)
+    if "ON CONFLICT" not in message and "followup" not in item.nodeid:
+        return
+    import sqlalchemy as sa
+    sql_text = message[message.find("[SQL:"):].split("]", 1)[0] if "[SQL:" in message else None
+    with _diag_engine().connect() as c:
+        ctx = c.execute(sa.text(
+            "SELECT current_schema(), current_setting('search_path'), 'followup_enrollments'::regclass::oid, "
+            "(SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'followup_enrollments'::regclass)"
+        )).one()
+        idx = c.execute(sa.text(
+            "SELECT i.indexrelid::regclass::text, i.indisunique, pg_get_expr(i.indpred, i.indrelid) "
+            "FROM pg_index i WHERE i.indrelid = 'followup_enrollments'::regclass"
+        )).all()
+        named = c.execute(sa.text("SELECT schemaname, indexname, indexdef FROM pg_indexes WHERE indexname = 'uq_followup_active_enrollment'")).all()
+    _write(_DIAG_LOG, {
+        "test": item.nodeid, "current_schema": ctx[0], "search_path": ctx[1], "table_oid": ctx[2], "table_schema": ctx[3],
+        "indexes_on_oid": [list(r) for r in idx], "named_index": [list(r) for r in named], "on_conflict_sql": sql_text,
+        "error": message[:300],
+    })
+
+
 def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001
     """Release the test-database lock taken at session start."""
     global _LOCK_ENGINE, _LOCK_CONN
@@ -354,6 +421,18 @@ async def other(app_client) -> Workspace:
 async def db_session():
     from app.db import session as s
     return s.async_session_factory()
+
+
+@pytest_asyncio.fixture(loop_scope="session")
+async def isolated_open_payment_links():
+    """Opt-in (never autouse). Before the test, every open payment link already in the test database is marked expired, so a poller
+    run during the test only sees the links that test creates. Use it only in tests that call the payment-link poller or scheduler tick."""
+    from sqlalchemy import update
+    from app.models.billing import PaymentLink
+    async with await db_session() as db:
+        await db.execute(update(PaymentLink).where(PaymentLink.status == "created").values(status="expired"))
+        await db.commit()
+    yield
 
 
 def approved_template(name: str = "promo_offer", body: str = "Hi {{1}}, enjoy {{2}} off!", category: str = "MARKETING") -> dict:

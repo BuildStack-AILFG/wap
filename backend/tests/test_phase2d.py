@@ -29,22 +29,24 @@ async def _open_links(tenant_id: str, n: int) -> list[str]:
     return ids
 
 
-async def test_t1_poller_with_open_links_logs_no_error(wsa, monkeypatch, caplog):
-    """T1: one link fails with an ordinary error; the other open links must still be polled, and nothing may log an error."""
-    await _open_links(wsa.tenant_id, 3)
-    calls = {"n": 0}
+async def test_t1_poller_with_open_links_logs_no_error(wsa, monkeypatch, caplog, isolated_open_payment_links):
+    """T1: one link fails with an ordinary error; the other open links must still be polled, and nothing may log an error.
+    Only this test's own links are checked: other tests' open links are expired by the fixture first."""
+    own = set(await _open_links(wsa.tenant_id, 3))
+    refreshed: list[str] = []
 
     async def fake_refresh(db, link):
-        calls["n"] += 1
-        if calls["n"] == 1:
+        refreshed.append(str(link.id))
+        if len(refreshed) == 1:
             raise RuntimeError("simulated provider failure")
         return link
 
     monkeypatch.setattr(payment_links, "refresh", fake_refresh)
     caplog.set_level(logging.WARNING)
     await scheduler.tick()
-    errors = [r for r in caplog.records if r.levelno >= logging.ERROR and "payment" in r.getMessage().lower()]
-    assert calls["n"] == 3, "every open link must be attempted, not just the first"
+    attempted = {i for i in refreshed if i in own}
+    errors = [r for r in caplog.records if r.levelno >= logging.ERROR and any(i in r.getMessage() for i in own)]
+    assert attempted == own, "every one of this test's open links must be attempted, not just the first"
     assert not any("MissingGreenlet" in (r.exc_text or "") + r.getMessage() for r in caplog.records)
     assert len(errors) == 1 and "simulated provider failure" in (errors[0].exc_text or ""), [r.getMessage() for r in errors]
 
