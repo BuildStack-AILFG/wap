@@ -1,0 +1,31 @@
+{
+  "at": "2026-12-30T14:53:59.701Z",
+  "results": [
+    {
+      "name": "sidebar shows the Set up with AI item",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "inbox shows the voice transcript",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AI coach shows the guard reply card",
+      "ok": true,
+      "detail": "guards API status 200"
+    },
+    {
+      "name": "guard card shows its four counts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "0 console errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": []
+}

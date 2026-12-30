@@ -914,8 +914,13 @@ export type CoachData = {
 };
 export type CoachSuggestion = { id: string; status: "draft" | "accepted" | "dismissed"; title: string | null; content: string | null; question: string | null; count: number | null; decided_at: string | null };
 export type CoachReport = { id: string; week_start: string; created_at: string | null; data: CoachData; suggestions?: CoachSuggestion[] };
+export type GuardCounts = {
+  window_days: number; since: string; out_of_scope: number; health_handoffs: number; health_emergencies: number; blocked_output: number; blocked_commerce: number;
+};
 export const aiCoach = {
   latest: () => request<{ report: CoachReport | null }>("/ai-coach/reports/latest"),
+  /** Guard replies in the last 7 days (refusals, health handoffs, blocked output and blocked commerce). */
+  guards: () => request<GuardCounts>("/ai-coach/guards"),
   run: () => request<{ report: CoachReport }>("/ai-coach/run", { method: "POST" }),
   edit: (id: string, body: { title?: string; content?: string }) => request<CoachSuggestion>(`/ai-coach/suggestions/${id}`, { method: "PATCH", body }),
   accept: (id: string) => request<CoachSuggestion>(`/ai-coach/suggestions/${id}/accept`, { method: "POST" }),

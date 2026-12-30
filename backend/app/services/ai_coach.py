@@ -50,8 +50,11 @@ PLACEHOLDER_ANSWER = "[write your answer here]"
 # Phase 3C: guard replies (app/services/ai/guards.py) by the marker stored in the message payload.
 GUARD_MARKERS = {
     "guard:out_of_scope": "out_of_scope", "guard:output_blocked": "output_blocked", "guard:health_handoff": "health_handoff",
-    "guard:health_emergency": "health_emergency", "guard:health_output_blocked": "health_handoff",
+    "guard:health_emergency": "health_emergency", "guard:health_output_blocked": "health_handoff", "guard:commerce_blocked": "blocked_commerce",
 }
+# The guard card (last 7 days) groups the same markers for the owner.
+GUARD_CARD = {"out_of_scope": "out_of_scope", "health_handoff": "health_handoffs", "health_emergency": "health_emergencies",
+              "output_blocked": "blocked_output", "blocked_commerce": "blocked_commerce"}
 
 
 def utcnow() -> datetime:
@@ -179,7 +182,7 @@ async def analyze(db: AsyncSession, tenant: Tenant, now: datetime) -> tuple[dict
     human_count = sum(1 for r in outs if r.sender_type in HUMAN_SENDERS)
 
     # Phase 3C guards: how often the guards answered instead of the AI (refusals, health handoffs, blocked output).
-    guard_refusals = {"out_of_scope": 0, "health_handoff": 0, "health_emergency": 0, "output_blocked": 0}
+    guard_refusals = {"out_of_scope": 0, "health_handoff": 0, "health_emergency": 0, "output_blocked": 0, "blocked_commerce": 0}
     for r in outs:
         marker = (r.payload or {}).get("auto") if isinstance(r.payload, dict) else None
         if marker in GUARD_MARKERS:
@@ -248,6 +251,22 @@ async def analyze(db: AsyncSession, tenant: Tenant, now: datetime) -> tuple[dict
         "ai_call_cap": MAX_AI_CALLS_PER_WEEK,
     }
     return data, suggestions
+
+
+async def guard_counts(db: AsyncSession, tenant: Tenant, now: datetime) -> dict:
+    """Live counts of the guard replies in the last WINDOW_DAYS days (the guard card on the AI coach page)."""
+    start = now - timedelta(days=WINDOW_DAYS)
+    rows = (await db.execute(select(Message.payload).where(
+        Message.tenant_id == tenant.id, Message.direction == "out", Message.created_at >= start, Message.created_at <= now,
+        Message.payload.is_not(None),
+    ))).scalars().all()
+    counts = {v: 0 for v in GUARD_CARD.values()}
+    for payload in rows:
+        marker = (payload or {}).get("auto") if isinstance(payload, dict) else None
+        category = GUARD_MARKERS.get(marker)
+        if category in GUARD_CARD:
+            counts[GUARD_CARD[category]] += 1
+    return {"window_days": WINDOW_DAYS, "since": _iso(start), **counts}
 
 
 async def report_for_week(db: AsyncSession, tenant: Tenant, monday: date) -> CoachReport | None:

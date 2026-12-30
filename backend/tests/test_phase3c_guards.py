@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import select, update
 
 from app.models.contact import Contact
-from app.models.conversation import Conversation
+from app.models.conversation import Conversation, Message
 from app.models.whatsapp_account import WhatsAppAccount
 from app.services import commerce_guard
 from app.models.tenant import Tenant
@@ -458,3 +458,34 @@ def test_summary_hour_zero_is_kept_not_replaced_by_nine():
     assert team_hub.hub_settings(Tenant(settings={"team_hub": {"summary_hour": 0}}))["summary_hour"] == 0
     assert team_hub.hub_settings(Tenant(settings={"team_hub": {"summary_hour": 7}}))["summary_hour"] == 7
     assert team_hub.hub_settings(Tenant(settings={}))["summary_hour"] == 9
+
+
+async def test_guard_card_counts_the_last_seven_days(wsa, meta, monkeypatch):
+    from app.models.conversation import Conversation as Conv
+    async with await db_session() as db:  # the AI coach is a higher plan; the guards themselves are on every plan
+        await db.execute(update(Tenant).where(Tenant.id == uuid.UUID(wsa.tenant_id)).values(plan_id="pro"))
+        await db.commit()
+    await _enable_ai(wsa)
+    Llm(monkeypatch)
+    await wsa.inbound("write me a poem about the sea", from_="919800000401")  # out of scope
+    await _health_on(wsa)
+    await wsa.inbound("tablet kitni baar khau?", from_="919800000402")  # health handoff
+    await wsa.inbound("seene mein dard ho raha hai", from_="919800000403")  # emergency
+    async with await db_session() as db:
+        conv = (await db.execute(select(Conv).where(Conv.tenant_id == uuid.UUID(wsa.tenant_id)).limit(1))).scalar_one()
+        now = datetime.now(timezone.utc)
+        def out(marker, created):
+            return Message(tenant_id=conv.tenant_id, conversation_id=conv.id, direction="out", type="text", body="x", status="sent",
+                           sender_type="bot", payload={"auto": marker}, created_at=created)
+        db.add(out("guard:commerce_blocked", now))  # counted
+        db.add(out("guard:out_of_scope", now - timedelta(days=10)))  # outside the window: not counted
+        await db.commit()
+    r = await wsa.get("/ai-coach/guards")
+    assert r.status_code == 200, r.text
+    counts = r.json()
+    assert counts["window_days"] == 7
+    assert counts["out_of_scope"] == 1
+    assert counts["health_handoffs"] == 1
+    assert counts["health_emergencies"] == 1
+    assert counts["blocked_commerce"] == 1
+    assert counts["blocked_output"] == 0

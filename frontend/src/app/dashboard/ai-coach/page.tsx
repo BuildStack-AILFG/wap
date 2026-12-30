@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Alert, Badge, Button, Card, Field, Input, Page, PageHeader, Spinner, Stat, useUi } from "@/components/ui/kit";
-import { aiCoach, errorMessage, type CoachReport, type CoachSuggestion } from "@/lib/api";
+import { aiCoach, errorMessage, type CoachReport, type CoachSuggestion, type GuardCounts } from "@/lib/api";
 
 const TEXT_AREA = "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[13.5px] text-white placeholder:text-white/35 focus:outline-none focus:ring-1 focus:ring-white/30";
 
@@ -15,6 +15,31 @@ function minutes(m: number | null): string {
 
 function weekLabel(iso: string): string {
   return `Week of ${new Date(`${iso}T00:00:00`).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}`;
+}
+
+// Phase 3C: what the guards did for customers in the last 7 days. Live counts, so it shows even before a weekly report exists.
+function GuardCard() {
+  const [counts, setCounts] = useState<GuardCounts | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    aiCoach.guards().then(setCounts).catch(() => setFailed(true));
+  }, []);
+  return (
+    <Card className="p-5">
+      <h2 className="text-[15px] font-semibold text-white">Guard replies, last 7 days</h2>
+      <p className="mt-1 text-[13px] text-white/55">Times the guards answered instead of the AI, or stopped a send to keep the business in scope and safe.</p>
+      {failed && <Alert tone="red">Could not load the guard counts.</Alert>}
+      {!failed && !counts && <Spinner />}
+      {counts && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Out-of-scope refusals" value={String(counts.out_of_scope)} sub="Off-business questions politely declined" />
+          <Stat label="Health handoffs" value={String(counts.health_handoffs)} sub={`${counts.health_emergencies} emergencies sent to 112 and staff`} />
+          <Stat label="Blocked commerce" value={String(counts.blocked_commerce)} sub="Medicine orders or catalogs held back" />
+          <Stat label="Blocked AI replies" value={String(counts.blocked_output)} sub="Off-business output replaced with a refusal" />
+        </div>
+      )}
+    </Card>
+  );
 }
 
 export default function AiCoachPage() {
@@ -79,6 +104,8 @@ export default function AiCoachPage() {
       <PageHeader icon={<Sparkles size={20} />} title="AI coach" subtitle="What customers asked that your AI could not answer this week, with draft answers you can accept, edit or dismiss." />
       {err && <Alert tone="red">{err}</Alert>}
       {report === undefined && !err && <Spinner />}
+
+      <GuardCard />
 
       {report === null && (
         <Card className="p-6">

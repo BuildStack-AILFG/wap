@@ -1,6 +1,7 @@
 """Phase 3B QA helper: post a signed inbound voice note to the premium QA workspace (mock Meta only).
 
-Usage (from qa/, with the backend running on :8000 and the QA database variables set):
+Usage (from qa/, with the backend running and the QA database variables set). The backend URL comes from QA_API_URL
+(default http://127.0.0.1:8000), so the script works with any QA port:
   python phase3b_voice.py "<customer name>" "<wa id>" "<media id>"
 
 Safety: only the QA database wa_qa on localhost:55433 (it refuses anything else). The media id must start with qa_voice; the
@@ -56,7 +57,8 @@ def main() -> None:
     }
     raw = json.dumps(payload).encode()
     sig = "sha256=" + hmac.new(APP_SECRET.encode(), raw, hashlib.sha256).hexdigest()
-    resp = httpx.post(f"http://127.0.0.1:8000/api/webhooks/whatsapp/{webhook_key}", content=raw,
+    api = os.environ.get("QA_API_URL", "http://127.0.0.1:8000").rstrip("/")
+    resp = httpx.post(f"{api}/api/webhooks/whatsapp/{webhook_key}", content=raw,
                       headers={"content-type": "application/json", "x-hub-signature-256": sig}, timeout=30)
     print(f"webhook status {resp.status_code}")
 

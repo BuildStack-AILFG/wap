@@ -62,8 +62,17 @@ Passed (11):
 - AI coach is gated on Starter.
 - 0 console errors across the three plans checked.
 
-Not run (1):
-- Voice transcript in the inbox. `qa/phase3b_voice.py` posts to port 8000, and this QA backend runs on 8100. The transcript path is covered by the Phase 3B suite tests.
+### Voice transcript, Compass icon and guard card (last round)
+
+- `qa/phase3b_voice.py` now reads the backend URL from `QA_API_URL` (default `http://127.0.0.1:8000`). On the QA stack it ran with `QA_API_URL=http://127.0.0.1:8100` and returned webhook status 200. The stored voice message has the transcript "Do you have the Saturday batch timings?".
+- `qa/voice_guard_check.mjs` (5 checks, all passed, 0 console errors):
+  - Sidebar shows the Set up with AI item. Screenshot `60_`; the Compass shows on the dashboard "Set up with AI" card, and the sidebar item sits below the crop.
+  - Inbox shows the voice transcript on Premium (`61_`).
+  - AI coach shows the "Guard replies, last 7 days" card, and the guards API returned 200 (`62_`). The counts are 0 because the fresh QA database has no guard traffic.
+- Guard card on the AI coach page: `GET /api/ai-coach/guards` (Pro-plan feature `ai_coach`, manager only) counts guard replies in the last 7 days from the stored markers: out-of-scope refusals, health handoffs (plus emergencies), blocked output and blocked commerce. Covered by `test_guard_card_counts_the_last_seven_days`, which also checks that a marker outside the window is not counted.
+- Blocked commerce counts only the checkout refusal sent to the customer (marker `guard:commerce_blocked`). Refused catalog sends, broadcast skips and flow payment-link skips do not write a chat message, so they are not counted yet.
+
+Full backend suite, once: 507 passed (14:54:07–14:58:24 UTC). `npx tsc --noEmit` exit 0. `npx eslint` on the changed files exit 0.
 
 ### Onboarding: "Start setup" and the health toggle (re-checked)
 

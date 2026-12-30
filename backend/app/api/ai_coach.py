@@ -54,6 +54,13 @@ async def _suggestion(db, tenant: Tenant, sid: uuid.UUID) -> CoachSuggestion:
     return s
 
 
+@router.get("/guards")
+async def guards(ctx: Ctx = Depends(require_manager), db=Depends(get_db)) -> dict:
+    """Guard replies in the last 7 days: out-of-scope refusals, health handoffs, blocked output and blocked commerce."""
+    tenant = await _tenant(db, ctx)
+    return await ai_coach.guard_counts(db, tenant, ai_coach.utcnow())
+
+
 @router.get("/reports/latest")
 async def latest(ctx: Ctx = Depends(require_manager), db=Depends(get_db)) -> dict:
     tenant = await _tenant(db, ctx)

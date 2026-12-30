@@ -157,14 +157,14 @@ def _fill(text: str, o: Order) -> str:
     return (text or "").replace("{total_order_value}", money(o.total, o.currency)).replace("{{1}}", name).replace("{order_number}", o.order_number)
 
 
-async def _say(db, account, conv, contact, text: str, buttons: list[tuple[str, str]] | None = None) -> None:
+async def _say(db, account, conv, contact, text: str, buttons: list[tuple[str, str]] | None = None, marker: str = "checkout") -> None:
     try:
         if buttons:
             inter = messaging.buttons_interactive(text[:1024], [{"id": i, "title": t} for i, t in buttons])
             await messaging.send_message(db, account, conv, contact, kind="interactive", text=text, interactive=inter, sender_type="bot",
-                                         extra_payload={"auto": "checkout"}, strict=False)
+                                         extra_payload={"auto": marker}, strict=False)
         else:
-            await messaging.send_message(db, account, conv, contact, kind="text", text=text, sender_type="bot", extra_payload={"auto": "checkout"}, strict=False)
+            await messaging.send_message(db, account, conv, contact, kind="text", text=text, sender_type="bot", extra_payload={"auto": marker}, strict=False)
     except messaging.SendBlocked as exc:
         log.info("checkout message blocked: %s", exc.message)
 
@@ -272,7 +272,7 @@ async def advance_checkout(db: AsyncSession, account: WhatsAppAccount, conv: Con
             tenant = await db.get(Tenant, account.tenant_id)
             if tenant is not None and await commerce_guard.order_blocked(db, tenant, o.items or []):
                 conv.labels = sorted({*(conv.labels or []), "needs-human"})
-                await _say(db, account, conv, contact, commerce_guard.ORDER_BLOCKED["en"])
+                await _say(db, account, conv, contact, commerce_guard.ORDER_BLOCKED["en"], marker="guard:commerce_blocked")
                 return True
             try:
                 link = await payment_links.create(db, account.tenant_id, None, amount=o.total, currency=o.currency, description=f"Order {o.order_number}",
