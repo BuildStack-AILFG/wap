@@ -1,0 +1,84 @@
+{
+  "at": "2026-12-30T13:46:19.807Z",
+  "checks": [
+    {
+      "area": "inbox",
+      "name": "owner reply shows 'AI paused — you replied'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "inbox",
+      "name": "Resume AI clears the banner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "pages",
+      "name": "ROI loads on Pro",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "pages",
+      "name": "Revenue autopilot loads on Pro",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "pages",
+      "name": "AI coach loads on Pro",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "pages",
+      "name": "AI actions loads on Pro",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "pages",
+      "name": "Onboarding loads on Pro",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "onboarding",
+      "name": "health_business toggle + prescription note",
+      "ok": null,
+      "detail": "no onboarding run exists in the seeded QA workspace; the toggle appears on the run card"
+    },
+    {
+      "area": "reviews",
+      "name": "Reviews card shows on AI actions (Premium)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "voice",
+      "name": "voice transcript in the inbox",
+      "ok": null,
+      "detail": "qa/phase3b_voice.py posts to port 8000 and this QA backend runs on 8100; the transcript path is covered by the Phase 3B suite tests"
+    },
+    {
+      "area": "voice",
+      "name": "voice banner hidden on Starter",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "gates",
+      "name": "AI coach is gated on Starter",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "console",
+      "name": "0 console errors across all pages",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": []
+}
