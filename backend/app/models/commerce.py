@@ -49,6 +49,8 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     category: Mapped[str | None] = mapped_column(String(120), nullable=True)
     availability: Mapped[str] = mapped_column(String(16), nullable=False, default="in_stock")  # in_stock|out_of_stock
+    # Phase 3C: owner-set. A restricted product (e.g. a prescription medicine) is never sent in a health workspace.
+    restricted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     is_visible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     meta_product_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # set once synced to a Meta catalog
 

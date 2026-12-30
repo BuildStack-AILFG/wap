@@ -718,8 +718,9 @@ def test_migration_0016_is_the_single_head():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
     script = ScriptDirectory.from_config(Config(str(root / "alembic.ini")))
-    # Phase 3B moved the head to 0016 (its down_revision is 0015). This line changed in Phase 3B; the 0015 check moved with it.
-    assert script.get_heads() == ["0016"]
+    # Phase 3C moved the head to 0017 (its down_revision is 0016). The 0016 check stays: it still proves 0016 chains from 0015.
+    assert script.get_heads() == ["0017"]
+    assert script.get_revision("0017").down_revision == "0016"
     assert script.get_revision("0016").down_revision == "0015"
 
 

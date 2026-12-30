@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
-import { Alert, Badge, Button, Card, Field, Page, PageHeader, Select, Spinner, useUi } from "@/components/ui/kit";
+import { Alert, Badge, Button, Card, Field, Page, PageHeader, Select, Spinner, Toggle, useUi } from "@/components/ui/kit";
 import Link from "next/link";
-import { errorMessage, onboarding, type GoLiveSummary, type OnboardingCurrent, type OnboardingItem, type OnboardingRun } from "@/lib/api";
+import { ai, errorMessage, onboarding, type GoLiveSummary, type OnboardingCurrent, type OnboardingItem, type OnboardingRun } from "@/lib/api";
 import { CONTACTS_WAIT_TEXT, contactsWaitLink, waitingForContacts } from "@/lib/onboardingWait";
 import { useWorkspace } from "@/components/dashboard/WorkspaceContext";
 
@@ -162,6 +162,17 @@ export default function OnboardingPage() {
               </Field>
               <Button variant="ghost" onClick={load}>Refresh</Button>
             </div>
+            {manager && (
+              <div className="mt-3 space-y-2">
+                <label className="flex items-center gap-2 text-[13.5px] text-white/80">
+                  <Toggle checked={!!data?.health_business} onChange={(v) => run("health", () => ai.setHealthBusiness(v), v ? "Health business on. Health guards apply." : "Health business off.")} label="Health business" />
+                  Health business (clinic, dental or medical)
+                </label>
+                {data?.health_business && (
+                  <Alert tone="yellow">Prescription medicines can&apos;t be sold on WhatsApp. Medicine items are blocked from catalog and payment-link sends.</Alert>
+                )}
+              </div>
+            )}
           </Card>
 
           {GROUPS.map(([type, title]) => {

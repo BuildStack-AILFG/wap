@@ -77,7 +77,7 @@ def fmt_due(d: datetime | None, tz: ZoneInfo) -> str:
 
 def hub_settings(tenant: Tenant) -> dict:
     cfg = (tenant.settings or {}).get("team_hub") or {}
-    return {"daily_summary": cfg.get("daily_summary", True) is not False, "summary_hour": int(cfg.get("summary_hour", 9) or 9)}
+    return {"daily_summary": cfg.get("daily_summary", True) is not False, "summary_hour": int(cfg["summary_hour"]) if cfg.get("summary_hour") is not None else 9}  # 0 (midnight) is a valid hour
 
 
 # ---- lookups -------------------------------------------------------------------------------------------------------------

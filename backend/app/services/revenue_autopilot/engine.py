@@ -39,6 +39,7 @@ from app.models.template import WhatsAppTemplate
 from app.models.whatsapp_account import WhatsAppAccount
 from app.services import broadcasts, entitlements, outbound_webhooks, review_engine, send_eligibility, team_hub
 from app.services.ai import agent as ai_agent
+from app.services.ai import pause as ai_pause
 from app.services.revenue_autopilot import plays as P
 from app.services.revenue_autopilot import (
     ATTRIBUTION_WINDOW_OTHER, ATTRIBUTION_WINDOW_PAYMENT, DEFAULT_CONTACT_GAP_HOURS, DEFAULT_DAILY_CAPS, DEFAULT_MONTHLY_BUDGET_PAISE,
@@ -483,6 +484,8 @@ async def _send_one(db: AsyncSession, tenant: Tenant, play: AutopilotPlay, item:
     spec = P.PLAYS[play.play_key]
     cand = item.cand
     conv = await _conv_for(db, tenant, cand.contact.id)
+    if conv is not None and ai_pause.is_paused(conv, now):
+        raise _Skip("ai_paused")  # Phase 3C: the owner is handling this conversation
     if item.mode == "ai":
         if conv is None or not messaging.window_open(conv, now):
             raise _Skip("window_closed")

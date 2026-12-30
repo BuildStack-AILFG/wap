@@ -35,6 +35,8 @@ class Conversation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     last_inbound_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # drives the 24h window
     # Free-entry window opened by click-to-WhatsApp ads (72h) — see Meta docs.
     free_entry_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Phase 3C: while this is in the future the AI does not reply and autopilot skips the contact (set by an owner reply).
+    ai_paused_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Message(UUIDPrimaryKeyMixin, TimestampMixin, Base):

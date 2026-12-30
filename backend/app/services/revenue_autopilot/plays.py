@@ -22,7 +22,8 @@ from app.models.contact import Contact
 from app.models.conversation import Conversation
 from app.models.pipeline import Deal, PipelineStage
 from app.models.tenant import Tenant
-from app.services import review_engine, team_hub
+from app.services import commerce_guard, review_engine, team_hub
+from app.services.ai import guards
 
 LIMIT = 500          # rows any audience query may return (bounded so a scan stays cheap)
 EARLY_STAGE_MAX_PROBABILITY = 50
@@ -134,7 +135,10 @@ async def _payment_recovery(db, tenant, settings, now) -> list[Candidate]:
         Contact.tenant_id == tenant.id, Contact.opted_out.is_(False),
     ).order_by(PaymentLink.created_at).limit(LIMIT))).all()
     out = []
+    health = await guards.is_health_workspace(db, tenant)  # Phase 3C: never remind about a medicine payment in a health workspace
     for link, contact in rows:
+        if health and commerce_guard.matches_medicine(link.description):
+            continue
         out.append(Candidate(contact, "payment_link", str(link.id), {"first_name": first_name(contact.name),
                              "amount": rupees(link.amount), "link": link.short_url}, amount=link.amount))
     return out

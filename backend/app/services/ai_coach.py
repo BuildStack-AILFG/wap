@@ -47,6 +47,13 @@ DONT_KNOW = re.compile(r"\b(i don'?t know|i do not know|not sure|no information|
 PLACEHOLDER_ANSWER = "[write your answer here]"
 
 
+# Phase 3C: guard replies (app/services/ai/guards.py) by the marker stored in the message payload.
+GUARD_MARKERS = {
+    "guard:out_of_scope": "out_of_scope", "guard:output_blocked": "output_blocked", "guard:health_handoff": "health_handoff",
+    "guard:health_emergency": "health_emergency", "guard:health_output_blocked": "health_handoff",
+}
+
+
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -171,6 +178,13 @@ async def analyze(db: AsyncSession, tenant: Tenant, now: datetime) -> tuple[dict
     ai_count = sum(1 for r in outs if r.sender_type == "ai")
     human_count = sum(1 for r in outs if r.sender_type in HUMAN_SENDERS)
 
+    # Phase 3C guards: how often the guards answered instead of the AI (refusals, health handoffs, blocked output).
+    guard_refusals = {"out_of_scope": 0, "health_handoff": 0, "health_emergency": 0, "output_blocked": 0}
+    for r in outs:
+        marker = (r.payload or {}).get("auto") if isinstance(r.payload, dict) else None
+        if marker in GUARD_MARKERS:
+            guard_refusals[GUARD_MARKERS[marker]] += 1
+
     # Flagged AI replies and the customer question that came just before each one.
     min_conf = ai_agent.get_config(tenant)["min_confidence"]
     questions: list[tuple[str, object]] = []  # (question text, conversation id)
@@ -229,6 +243,7 @@ async def analyze(db: AsyncSession, tenant: Tenant, now: datetime) -> tuple[dict
             "team_messages": human_count,
             "ai_share": round(ai_count / (ai_count + human_count), 2) if (ai_count + human_count) else None,
         },
+        "guard_refusals": guard_refusals,
         "ai_calls": ai_calls,
         "ai_call_cap": MAX_AI_CALLS_PER_WEEK,
     }

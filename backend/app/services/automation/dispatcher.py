@@ -35,6 +35,8 @@ from app.models.tenant import Tenant
 from app.models.whatsapp_account import WhatsAppAccount
 from app.services import assignment, commerce, entitlements, followups, outbound_webhooks, review_engine, team_hub, templating, voice
 from app.services.ai import agent as ai_agent
+from app.services.ai import guards
+from app.services.ai import pause as ai_pause
 from app.services.automation import flow_engine
 from app.services.whatsapp import messaging
 
@@ -195,7 +197,9 @@ async def run(db: AsyncSession, tenant: Tenant, account: WhatsAppAccount, conv: 
             await _apply_reply(db, tenant, account, conv, contact, hit)
             return "custom_reply"
 
-    # 7/8 — AI agent
+    # 7/8 — AI agent. Phase 3C: an owner reply pauses it for a while (app/services/ai/pause.py); rule-based replies above still ran.
+    if ai_pause.is_paused(conv):
+        return "ai_paused"
     ai_cfg = ai_agent.get_config(tenant)
     if ai_cfg["enabled"] and (msg.type in TEXT_TYPES or msg.transcript) and text:
         if not await entitlements.has_feature(db, tenant, "ai_agent"):  # Free plan: skip quietly, even with the workspace's own key
@@ -308,14 +312,41 @@ async def _show_typing(account, msg: Message | None) -> None:
         log.info("typing indicator failed: %s", exc)
 
 
+async def _guard_send(db, tenant, account, conv, contact, text: str, marker: str, handoff: bool) -> str:
+    """A guard answered instead of the AI (Phase 3C). A handoff labels the chat for the team and pauses the AI."""
+    await _bot_text(db, account, conv, contact, text, marker)
+    if handoff:
+        conv.labels = sorted({*(conv.labels or []), "needs-human"})
+        ai_pause.pause(conv, tenant)
+        await assignment.assign_new(db, tenant, conv)
+    await db.commit()
+    return marker.replace("guard:", "guard_")
+
+
 async def _ai_reply(db, tenant, account, conv, contact, text: str, msg: Message | None = None) -> str:
     started = time.monotonic()
+    # Phase 3C guards run before any generation. Health first: a health question never gets a generated answer.
+    business = (ai_agent.get_config(tenant).get("business_name") or tenant.name or "our business")
+    health = await guards.is_health_workspace(db, tenant)
+    if health:
+        kind = guards.is_health_text_rule(text)
+        if kind is not None:
+            return await _guard_send(db, tenant, account, conv, contact, guards.health_text(kind, text), f"guard:{kind}", handoff=True)
+    button = msg is not None and getattr(msg, "type", None) in ("button", "interactive")  # replies to our own messages
+    if await guards.classify_scope(db, tenant, text, button=button) == "out":
+        return await _guard_send(db, tenant, account, conv, contact, guards.refusal_text(text, business), "guard:out_of_scope", handoff=False)
     await _show_typing(account, msg)
     try:
         result = await ai_agent.answer(db, tenant, conv, contact, text)
     except ai_agent.AIUnavailable as exc:
         log.info("AI reply skipped for tenant %s: %s", tenant.id, exc)
         return "ai_unavailable"
+    # Output check: the model's own reply must not carry dosage advice (health) or code/off-business content.
+    blocked = guards.output_block(result.reply, health=health)
+    if blocked == "health_dosage":
+        return await _guard_send(db, tenant, account, conv, contact, guards.health_text("health_handoff", text), "guard:health_output_blocked", handoff=True)
+    if blocked == "off_business":
+        return await _guard_send(db, tenant, account, conv, contact, guards.refusal_text(text, business), "guard:output_blocked", handoff=False)
     await db.commit()  # persist usage counter + collected lead fields
     # reply like a person typing: at least `reply_delay_seconds` after the message (the model's time counts toward it)
     await _pause(max(0.0, ai_agent.get_config(tenant)["reply_delay_seconds"] - (time.monotonic() - started)))

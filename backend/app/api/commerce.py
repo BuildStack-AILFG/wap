@@ -24,6 +24,8 @@ from app.models.whatsapp_account import WhatsAppAccount
 from app.services.whatsapp.graph import GraphError
 from app.models.contact import Contact
 from app.models.conversation import Conversation
+from app.models.tenant import Tenant
+from app.services import commerce_guard
 from app.services import commerce as commerce_rt
 from app.services.whatsapp import messaging
 from app.services.whatsapp.templates import client_for
@@ -88,7 +90,7 @@ def _product_out(p: Product) -> dict:
     return {
         "id": str(p.id), "retailer_id": p.retailer_id, "name": p.name, "description": p.description,
         "price": p.price, "currency": p.currency, "image_url": p.image_url, "category": p.category,
-        "availability": p.availability, "is_visible": p.is_visible, "synced": p.meta_product_id is not None,
+        "availability": p.availability, "is_visible": p.is_visible, "restricted": bool(p.restricted), "synced": p.meta_product_id is not None,
         "created_at": p.created_at.isoformat() if p.created_at else None,
     }
 
@@ -172,9 +174,11 @@ class ProductIn(BaseModel):
     category: str | None = Field(None, max_length=120)
     availability: str = "in_stock"
     is_visible: bool = True
+    restricted: bool = False
 
 
 class ProductPatch(BaseModel):
+    restricted: bool | None = None  # Phase 3C: owner-set; restricted products are not sent in health workspaces
     name: str | None = Field(None, min_length=1, max_length=200)
     retailer_id: str | None = Field(None, max_length=80)
     description: str | None = Field(None, max_length=5000)
@@ -218,7 +222,7 @@ async def create_product(body: ProductIn, ctx: Ctx = Depends(require_writer), db
     p = Product(
         tenant_id=ctx.tenant_id, name=body.name.strip(), retailer_id=(body.retailer_id or "").strip() or None,
         description=body.description, price=body.price, currency=body.currency.upper(), image_url=(body.image_url or "").strip() or None,
-        category=(body.category or "").strip() or None, availability=body.availability, is_visible=body.is_visible,
+        category=(body.category or "").strip() or None, availability=body.availability, is_visible=body.is_visible, restricted=body.restricted,
     )
     db.add(p)
     try:
@@ -235,6 +239,8 @@ async def update_product(product_id: uuid.UUID, body: ProductPatch, ctx: Ctx = D
     data = body.model_dump(exclude_unset=True)
     if "availability" in data and data["availability"] not in AVAILABILITY:
         raise HTTPException(status_code=422, detail={"error": "availability must be in_stock or out_of_stock."})
+    if data.get("restricted") is not None:
+        p.restricted = bool(data["restricted"])
     for field in ("name", "description", "price", "availability", "is_visible"):
         if field in data and data[field] is not None:
             setattr(p, field, data[field].strip() if field == "name" else data[field])
@@ -555,6 +561,9 @@ async def send_catalog(body: SendCatalogIn, ctx: Ctx = Depends(require_writer), 
     contact = await db.get(Contact, conv.contact_id)
     if account is None or contact is None:
         raise HTTPException(status_code=404, detail={"error": "Conversation not found."})
+    tenant = await db.get(Tenant, ctx.tenant_id)
+    if tenant is not None and await commerce_guard.catalog_blocked(db, tenant):  # Phase 3C: health workspace, restricted items
+        raise HTTPException(status_code=409, detail={"error": commerce_guard.CATALOG_BLOCKED["en"], "code": "regulated_products"})
     try:
         msg = await commerce_rt.send_attachment(db, account, conv, contact, {"type": body.type, "collection_id": body.collection_id},
                                                 sender_user_id=ctx.user_id)

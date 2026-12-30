@@ -17,9 +17,10 @@ from app.models.contact import Contact
 from app.models.contact_event import ContactEvent
 from app.models.conversation import Conversation, Message
 from app.models.template import WhatsAppTemplate
-from app.models.tenant import TenantMembership, User
+from app.models.tenant import Tenant, TenantMembership, User
 from app.models.whatsapp_account import WhatsAppAccount
 from app.services import lead_scoring
+from app.services.ai import pause as ai_pause
 from app.services.whatsapp import messaging
 from app.services.whatsapp.graph import GraphError
 from app.services.whatsapp.templates import TemplateValidationError, build_send_components, render_preview
@@ -61,7 +62,7 @@ def _conv_out(c: Conversation, contact: Contact, assignee: User | None) -> dict:
         "assigned_user": {"id": str(assignee.id), "name": assignee.full_name or assignee.email} if assignee else None,
         "contact": {"id": str(contact.id), "name": contact.name, "phone": contact.phone, "opted_out": contact.opted_out,
                     "lead_score": contact.lead_score, "lead_score_reason": contact.lead_score_reason},
-        "account_id": str(c.account_id),
+        "account_id": str(c.account_id), "ai_paused_until": _iso(c.ai_paused_until),
     }
 
 
@@ -244,11 +245,24 @@ async def send(conv_id: uuid.UUID, body: SendBody, ctx: Ctx = Depends(require_wr
         raise HTTPException(status_code=502, detail={"error": f"WhatsApp could not send this message: {exc}", "code": exc.code})
 
     # Automation stays on after an agent replies: only the conversation's Bot toggle switches it off.
+    # Phase 3C: but the AI itself stays quiet for a while after the owner writes (see app/services/ai/pause.py).
     if conv.assigned_user_id is None:
         conv.assigned_user_id = ctx.user_id
     conv.unread_count, conv.last_message_at = 0, now
+    tenant = await db.get(Tenant, ctx.tenant_id)
+    if tenant is not None:
+        ai_pause.pause(conv, tenant, now)
     await db.commit()
     return _msg_out(msg)
+
+
+@router.post("/conversations/{conv_id}/resume-ai")
+async def resume_ai(conv_id: uuid.UUID, ctx: Ctx = Depends(require_writer), db: AsyncSession = Depends(get_db)) -> dict:
+    """"Resume AI": the owner ends the pause early. The Bot toggle is separate and unchanged."""
+    conv = await _conv(db, ctx, conv_id)
+    ai_pause.resume(conv)
+    await db.commit()
+    return {"ok": True, "ai_paused_until": None}
 
 
 @router.post("/conversations/{conv_id}/media")

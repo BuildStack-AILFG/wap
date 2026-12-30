@@ -17,6 +17,7 @@ from app.api.deps import Ctx, get_db, require_manager
 from app.models.onboarding import OnboardingItem, OnboardingRun
 from app.models.tenant import Tenant
 from app.services import entitlements
+from app.services.ai import guards
 from app.services.onboarding import FEATURE, MAX_AI_CALLS_PER_RUN, REVIEW_ALWAYS, OnboardingError, generate, golive
 from app.services.playbooks import PLAYBOOKS, get as get_playbook
 from app.services.tools.core import Actor
@@ -96,10 +97,15 @@ async def current(ctx: Ctx = Depends(require_manager), db: AsyncSession = Depend
                             .order_by(OnboardingRun.created_at.desc()).limit(1))).scalar_one_or_none()
     # The industry list is always returned: the owner needs it to confirm the industry while a run is in progress too.
     industries = [{"key": k, "title": v["title"]} for k, v in PLAYBOOKS.items()]
+    tenant = await db.get(Tenant, ctx.tenant_id)
+    # Phase 3C: a health workspace (clinic, or the owner's health_business setting) gets the health guards and the regulated-commerce block.
+    health = await guards.is_health_workspace(db, tenant) if tenant is not None else False
     if run is None:
-        return {"run": None, "industries": industries}
+        return {"run": None, "industries": industries, "health_business": health}
     items = (await db.execute(select(OnboardingItem).where(OnboardingItem.run_id == run.id).order_by(OnboardingItem.type))).scalars().all()
-    return {"run": _run_out(run, list(items), await generate.ai_call_cap(db)), "industries": industries}
+    return {"run": _run_out(run, list(items), await generate.ai_call_cap(db)), "industries": industries, "health_business": health}
+
+
 
 
 @router.post("/runs", status_code=201)

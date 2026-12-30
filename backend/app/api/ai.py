@@ -50,6 +50,7 @@ def _config_out(tenant: Tenant) -> dict:
     if stored.get("api_key_hint"):
         key_hint = stored["api_key_hint"]
     return {**{k: v for k, v in cfg.items() if k != "has_own_key"}, "has_own_key": cfg["has_own_key"], "api_key_hint": key_hint,
+            "health_business": bool((tenant.settings or {}).get("health_business")),
             "platform_key_available": bool(agent.get_settings().anthropic_api_key or agent.get_settings().ai_gateway_api_key),
             "default_models": agent.PROVIDERS | {"anthropic": agent.get_settings().ai_model}, "usage_this_month": agent.usage_this_month(tenant)}
 
@@ -60,6 +61,21 @@ async def get_config(ctx: Ctx = Depends(get_ctx), db: AsyncSession = Depends(get
     out = _config_out(tenant)
     out["included_replies"] = (await quotas.quotas_for(db, ctx.tenant_id)).get("ai_replies_included_per_month")
     return out
+
+
+class HealthBusinessIn(BaseModel):
+    value: bool
+
+
+@router.put("/health-business")
+async def set_health_business(body: HealthBusinessIn, ctx: Ctx = Depends(require_manager), db: AsyncSession = Depends(get_db)) -> dict:
+    """Phase 3C: a health business gets the health guards (app/services/ai/guards.py). Available on every plan; a separate call so
+    the AI config save above never resets other fields."""
+    tenant = await db.get(Tenant, ctx.tenant_id)
+    tenant.settings = {**(tenant.settings or {}), "health_business": body.value}
+    flag_modified(tenant, "settings")
+    await db.commit()
+    return {"health_business": body.value}
 
 
 @router.put("/config")

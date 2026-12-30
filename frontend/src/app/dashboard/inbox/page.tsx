@@ -176,6 +176,8 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
   const [showShop, setShowShop] = useState(false);
   const [quick, setQuick] = useState<{ id: string; shortcut: string; text: string }[]>([]);
   const [panel, setPanel] = useState(true);
+  const [now, setNow] = useState(() => Date.now()); // the AI-pause banner clears itself when its time passes
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
   const [info, setInfo] = useState(false); // phone-only contact details sheet (the side panel needs a desktop-width screen)
   const bottomRef = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -258,11 +260,17 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
     try { await inbox.patch(id, b); await loadConv(); onChanged(); if (ok) toast(ok); } catch (e) { toast(errorMessage(e), "error"); }
   };
 
+  async function resumeAi() {
+    try { await inbox.resumeAi(id); await loadConv(); onChanged(); toast("AI resumed", "success"); } catch (e) { toast(errorMessage(e), "error"); }
+  }
+
   const shortcutMatches = useMemo(() => (text.startsWith("/") ? quick.filter((q) => q.shortcut.toLowerCase().startsWith(text.slice(1).toLowerCase())).slice(0, 5) : []), [text, quick]);
 
   if (!conv) return <div className="flex-1">{err ? <div className="p-6"><Alert>{err}</Alert></div> : <Spinner />}</div>;
   const c = conv.contact;
   const blocked = mode === "reply" && !windowOpen;
+  // Phase 3C: an owner reply pauses the AI until this time (or until Resume AI).
+  const aiPausedUntil = conv.ai_paused_until && new Date(conv.ai_paused_until).getTime() > now ? new Date(conv.ai_paused_until) : null;
 
   return (
     <div className="flex min-w-0 flex-1">
@@ -291,6 +299,14 @@ function Thread({ id, members, userId, onBack, onChanged }: { id: string; member
           )}
           <button onClick={() => setPanel((p) => !p)} className="hidden rounded-md p-1.5 text-white/50 hover:bg-white/10 lg:block" aria-label="Toggle contact panel"><UserRound size={16} /></button>
         </header>
+
+        {aiPausedUntil && (
+          <div className="flex flex-wrap items-center gap-3 border-b border-amber-300/20 bg-amber-300/10 px-4 py-2 text-[13px] text-amber-100">
+            <Bot size={14} className="shrink-0" />
+            <span className="min-w-0 flex-1">AI paused — you replied. It resumes at {aiPausedUntil.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</span>
+            {canWrite && <Button size="sm" variant="soft" onClick={() => void resumeAi()}>Resume AI</Button>}
+          </div>
+        )}
 
         <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgba(0,146,107,0.05),transparent_60%)] px-4 py-4"
           onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120; }}>

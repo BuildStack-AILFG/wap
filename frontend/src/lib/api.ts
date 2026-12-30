@@ -285,6 +285,8 @@ export const templates = {
 export type ConversationSummary = {
   id: string; status: "open" | "resolved"; inbox_status: "bot" | "intervened"; labels: string[]; unread_count: number; last_message_at: string | null;
   last_message_preview: string | null; window_open: boolean; window_expires_at: string | null; account_id: string;
+  /** Phase 3C: while set and in the future, the AI does not reply (an owner replied; see the inbox banner). */
+  ai_paused_until: string | null;
   assigned_user: { id: string; name: string } | null; contact: { id: string; name: string; phone: string; opted_out: boolean; lead_score: LeadScore | null; lead_score_reason: string | null };
 };
 export type ConversationDetail = ConversationSummary & {
@@ -311,6 +313,7 @@ export const inbox = {
     return request<{ media_id: string; type: "image" | "video" | "audio" | "document"; mime: string; filename: string }>(`/inbox/conversations/${id}/media`, { method: "POST", form: f });
   },
   read: (id: string) => request<{ ok: boolean }>(`/inbox/conversations/${id}/read`, { method: "POST" }),
+  resumeAi: (id: string) => request<{ ok: boolean; ai_paused_until: string | null }>(`/inbox/conversations/${id}/resume-ai`, { method: "POST" }),
   patch: (id: string, b: { status?: string; assigned_user_id?: string | null; labels?: string[]; inbox_status?: string }) =>
     request<ConversationSummary>(`/inbox/conversations/${id}`, { method: "PATCH", body: { ...b, assigned_user_id: b.assigned_user_id === null ? "none" : b.assigned_user_id } }),
   start: (contact_id: string) => request<ConversationSummary>("/inbox/conversations", { method: "POST", body: { contact_id } }),
@@ -395,6 +398,8 @@ export type KnowledgeSource = { id: string; kind: "text" | "faq" | "url"; title:
 export const ai = {
   config: () => request<AiConfig>("/ai/config"),
   saveConfig: (b: Partial<AiConfig> & { api_key?: string | null }) => request<AiConfig>("/ai/config", { method: "PUT", body: b }),
+  /** Phase 3C: this business is a health business (health guards). Its own call, so it never resets the AI config. */
+  setHealthBusiness: (value: boolean) => request<{ health_business: boolean }>("/ai/health-business", { method: "PUT", body: { value } }),
   sources: () => request<KnowledgeSource[]>("/ai/knowledge"),
   addText: (title: string, content: string) => request<KnowledgeSource>("/ai/knowledge/text", { method: "POST", body: { title, content } }),
   addFaq: (items: { question: string; answer: string }[]) => request<KnowledgeSource>("/ai/knowledge/faq", { method: "POST", body: { items } }),
@@ -944,7 +949,7 @@ export type OnboardingRun = {
   items?: OnboardingItem[];
   blocked_by_review?: number;
 };
-export type OnboardingCurrent = { run: OnboardingRun | null; industries?: { key: string; title: string }[] };
+export type OnboardingCurrent = { run: OnboardingRun | null; industries?: { key: string; title: string }[]; health_business?: boolean };
 export type GoLiveSummary = { ok: boolean; applied: string[]; skipped: string[]; waiting: string[]; failed: string[]; pending_approvals: string[]; faqs_left_for_review: number };
 export type NewRun = {
   consent_chat_history: boolean;

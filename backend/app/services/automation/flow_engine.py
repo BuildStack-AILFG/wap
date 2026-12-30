@@ -469,7 +469,10 @@ async def _exec_node(db, ex, graph, node, tenant, contact, conv, account) -> tup
         return "next", None
 
     if t == "send_payment_link":
-        from app.services import payment_links  # local: payment_links -> events -> flow_engine
+        from app.services import commerce_guard, payment_links  # local: payment_links -> events -> flow_engine
+        if await commerce_guard.payment_text_blocked(db, tenant, r(d.get("description"))):  # Phase 3C: no medicine payments in health workspaces
+            _log(ex, nid, "skipped", "Prescription medicines can't be paid for on WhatsApp in a health workspace.")
+            return "next", None
         try:
             deal = await pipeline.deal_for_contact(db, tenant.id, contact.id)
             link = await payment_links.create(db, tenant.id, None, amount=int(round(float(d.get("amount") or 0) * 100)), currency=str(d.get("currency") or "INR"),

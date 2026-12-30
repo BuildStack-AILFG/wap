@@ -24,7 +24,8 @@ from app.models.commerce import CommerceSettings, Order, Product
 from app.models.contact import Contact
 from app.models.conversation import Conversation, Message
 from app.models.whatsapp_account import WhatsAppAccount
-from app.services import outbound_webhooks, payment_links
+from app.services import commerce_guard, outbound_webhooks, payment_links
+from app.models.tenant import Tenant
 from app.services.whatsapp import messaging
 
 log = logging.getLogger(__name__)
@@ -103,6 +104,11 @@ async def build_attachment(db: AsyncSession, tenant_id: uuid.UUID, attachment: d
 async def send_attachment(db: AsyncSession, account: WhatsAppAccount, conv: Conversation, contact: Contact, attachment: dict, *,
                           sender_type: str = "agent", sender_user_id: uuid.UUID | None = None, marker: str | None = None,
                           strict: bool = True) -> Message:
+    # Phase 3C: every catalog send path (route, custom reply, ...) goes through here. A health workspace with a restricted visible product is refused.
+    if attachment.get("type") in ("catalog", "collection"):
+        tenant = await db.get(Tenant, account.tenant_id)
+        if tenant is not None and await commerce_guard.catalog_blocked(db, tenant):
+            raise CommerceError(commerce_guard.CATALOG_BLOCKED["en"], 409)
     interactive = await build_attachment(db, account.tenant_id, attachment)
     preview = "🛍️ Catalog" if attachment.get("type") == "catalog" else f"🛍️ {interactive['header']['text']}"
     return await messaging.send_message(db, account, conv, contact, kind="interactive", text=preview, interactive=interactive,
@@ -262,6 +268,12 @@ async def advance_checkout(db: AsyncSession, account: WhatsAppAccount, conv: Con
         wants_online = rid == "co_pay_online" or (mode == "online" and lowered in {"yes", "pay", "ok"})
         wants_cod = rid == "co_pay_cod" or (mode in {"cod", "both"} and lowered in {"yes", "cod", "confirm", "ok"})
         if wants_online and mode in {"online", "both"}:
+            # Phase 3C: a health workspace never takes online payment for prescription medicines; a person takes over.
+            tenant = await db.get(Tenant, account.tenant_id)
+            if tenant is not None and await commerce_guard.order_blocked(db, tenant, o.items or []):
+                conv.labels = sorted({*(conv.labels or []), "needs-human"})
+                await _say(db, account, conv, contact, commerce_guard.ORDER_BLOCKED["en"])
+                return True
             try:
                 link = await payment_links.create(db, account.tenant_id, None, amount=o.total, currency=o.currency, description=f"Order {o.order_number}",
                                                   contact_id=contact.id, deal_id=None, conversation_id=conv.id, source="inbox")

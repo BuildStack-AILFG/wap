@@ -17,7 +17,9 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.core.config import get_settings
 from app.core.crypto import CryptoError, decrypt
 from app.models.broadcast import Broadcast, BroadcastRecipient
-from app.models.conversation import Message
+from app.models.contact import Contact
+from app.services.ai import pause as ai_pause
+from app.models.conversation import Conversation, Message
 from app.models.template import WhatsAppTemplate
 from app.models.tenant import Tenant
 from app.models.webhook import WebhookIngress
@@ -461,11 +463,23 @@ async def _handle_app_echoes(db: AsyncSession, value: dict, hint: WhatsAppAccoun
         if m.get("type") in {"edit", "revoke"}:
             result.other += 1
             continue
-        if await _store_app_message(db, account, m, wa_id=re_digits(m.get("to", "")), outbound=True, status="sent"):
+        wa_id = re_digits(m.get("to", ""))
+        if await _store_app_message(db, account, m, wa_id=wa_id, outbound=True, status="sent"):
             result.messages += 1
+            await _pause_ai_for_owner_reply(db, account, wa_id)  # Phase 3C: the owner answered from the Business app
         else:
             result.duplicates += 1
     await db.commit()
+
+
+async def _pause_ai_for_owner_reply(db: AsyncSession, account: WhatsAppAccount, wa_id: str) -> None:
+    contact = (await db.execute(select(Contact).where(Contact.tenant_id == account.tenant_id, Contact.phone == wa_id))).scalar_one_or_none()
+    if contact is None:
+        return
+    conv = (await db.execute(select(Conversation).where(Conversation.account_id == account.id, Conversation.contact_id == contact.id))).scalar_one_or_none()
+    tenant = await db.get(Tenant, account.tenant_id)
+    if conv is not None and tenant is not None:
+        ai_pause.pause(conv, tenant)
 
 
 async def _handle_app_history(db: AsyncSession, value: dict, hint: WhatsAppAccount | None, result: IngestResult) -> None:
