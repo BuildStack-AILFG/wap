@@ -182,3 +182,32 @@ async def test_sequences_are_validated_and_tenant_scoped(wsa, other):
     for call in (other.get(f"/followups/{seq['id']}"), other.post(f"/followups/{seq['id']}/enroll", json={"contact_ids": [str(uuid.uuid4())]}),
                  other.delete(f"/followups/{seq['id']}")):
         assert (await call).status_code == 404
+
+
+async def test_enrollment_works_when_postgres_uses_a_generic_plan(wsa):
+    """Regression: the ON CONFLICT predicate must be a SQL literal. With a bound parameter, a generic plan (asyncpg prepares statements,
+    and Postgres switches to a generic plan after a few runs on a connection) fails with "no unique or exclusion constraint matching
+    the ON CONFLICT specification". A forced generic plan reproduces that on the first insert."""
+    from sqlalchemy import text
+
+    from app.models.contact import Contact
+    from app.models.followup import FollowupSequence
+    from app.services.followups import enroll
+
+    await wsa.inbound("hi")
+    seq = await _sequence(wsa, [{"kind": "text", "delay_minutes": 30, "text": "Nudge"}])
+    cid = await _contact_id(wsa)
+    async with await db_session() as db:
+        seq_row = await db.get(FollowupSequence, uuid.UUID(seq["id"]))
+        contact = await db.get(Contact, uuid.UUID(cid))
+        await db.execute(text("SET plan_cache_mode = force_generic_plan"))
+        try:
+            first = await enroll(db, seq_row, contact)
+            second = await enroll(db, seq_row, contact)
+            assert first is not None
+            assert second is None, "a second enrollment of an active contact must be ignored"
+        finally:
+            # roll back first: if the insert failed, the transaction is aborted and a RESET would mask the real error
+            await db.rollback()
+            await db.execute(text("RESET plan_cache_mode"))
+            await db.rollback()
