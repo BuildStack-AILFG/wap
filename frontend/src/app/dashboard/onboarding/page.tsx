@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Compass } from "lucide-react";
 import { Alert, Badge, Button, Card, Field, Page, PageHeader, Select, Spinner, Toggle, useUi } from "@/components/ui/kit";
 import Link from "next/link";
 import { ai, errorMessage, onboarding, type GoLiveSummary, type OnboardingCurrent, type OnboardingItem, type OnboardingRun } from "@/lib/api";
@@ -95,7 +95,7 @@ export default function OnboardingPage() {
     }
   }
 
-  if (err) return <Page><PageHeader icon={<Sparkles size={20} />} title="Set up with AI" subtitle="Drafts your AI agent, FAQs and templates from your business." /><Alert tone="red">{err}</Alert></Page>;
+  if (err) return <Page><PageHeader icon={<Compass size={20} />} title="Set up with AI" subtitle="Drafts your AI agent, FAQs and templates from your business." /><Alert tone="red">{err}</Alert></Page>;
   if (!data) return <Page><Spinner /></Page>;
 
   const run_: OnboardingRun | null = data.run;
@@ -108,7 +108,7 @@ export default function OnboardingPage() {
 
   return (
     <Page>
-      <PageHeader icon={<Sparkles size={20} />} title="Set up with AI" subtitle="Review the drafts, then turn them on. Nothing reaches customers without your approval." />
+      <PageHeader icon={<Compass size={20} />} title="Set up with AI" subtitle="Review the drafts, then turn them on. Nothing reaches customers without your approval." />
       {intro && <Alert tone="blue">Your WhatsApp number is connected. Let&apos;s set up your AI agent: answer a few questions, review the drafts, then turn them on. Nothing reaches customers without your approval.</Alert>}
       {!manager && <Alert tone="yellow">Only the workspace owner or an admin can change setup.</Alert>}
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BarChart3, Bot, CheckCircle2, Circle, ClipboardCheck, FileText, Inbox, LayoutGrid, Megaphone, Smartphone, Sparkles, Workflow } from "lucide-react";
+import { ArrowRight, BarChart3, Bot, CheckCircle2, Circle, ClipboardCheck, FileText, Inbox, LayoutGrid, Megaphone, Smartphone, Compass, Workflow } from "lucide-react";
 import { ACCENT, accentTint, Card, cx, fmtDuration, Page, Spinner, Stat } from "@/components/ui/kit";
 import { BarChart } from "@/components/ui/charts";
 import { useWorkspace } from "@/components/dashboard/WorkspaceContext";
@@ -68,7 +68,7 @@ export default function DashboardHome() {
 
       {showSetupCard && (
         <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4">
-          <Link href="/dashboard/onboarding" className="flex items-center gap-3 text-[14px] font-medium text-white"><Sparkles size={18} className="text-sky-300" /> Set up with AI: drafts your agent, FAQs and templates from your business.</Link>
+          <Link href="/dashboard/onboarding" className="flex items-center gap-3 text-[14px] font-medium text-white"><Compass size={18} className="text-sky-300" /> Set up with AI: drafts your agent, FAQs and templates from your business.</Link>
           <button type="button" onClick={() => { window.localStorage.setItem(dismissKey, "1"); setDismissed(true); }} className="shrink-0 text-[12.5px] text-white/50 hover:text-white">Dismiss</button>
         </div>
       )}
