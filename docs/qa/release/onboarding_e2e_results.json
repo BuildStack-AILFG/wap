@@ -1,0 +1,113 @@
+{
+  "at": "2026-12-30T14:31:46.344Z",
+  "results": [
+    {
+      "plan": "premium",
+      "name": "setup run card shows the health toggle",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "premium",
+      "name": "health toggle starts off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "premium",
+      "name": "no prescription note while the toggle is off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "premium",
+      "name": "health toggle saves (PUT /api/ai/health-business 200)",
+      "ok": true,
+      "detail": "PUT /api/ai/health-business 200"
+    },
+    {
+      "plan": "premium",
+      "name": "prescription note shows when on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "premium",
+      "name": "industry confirmed as Clinic",
+      "ok": true,
+      "detail": "PUT /api/ai/health-business 200; POST /api/onboarding/runs/6cef599c-9e79-43f1-92a0-e786230e453a/industry 200"
+    },
+    {
+      "plan": "premium",
+      "name": "health toggle is still on after a reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "premium",
+      "name": "prescription note still shows after a reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "premium",
+      "name": "0 console errors on the onboarding page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "pro",
+      "name": "setup run card shows the health toggle",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "pro",
+      "name": "health toggle starts off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "pro",
+      "name": "no prescription note while the toggle is off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "pro",
+      "name": "health toggle saves (PUT /api/ai/health-business 200)",
+      "ok": true,
+      "detail": "PUT /api/ai/health-business 200"
+    },
+    {
+      "plan": "pro",
+      "name": "prescription note shows when on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "pro",
+      "name": "industry confirmed as Clinic",
+      "ok": true,
+      "detail": "PUT /api/ai/health-business 200; POST /api/onboarding/runs/b75283fe-b0e3-45fb-ba7f-fb34a7f85e30/industry 200"
+    },
+    {
+      "plan": "pro",
+      "name": "health toggle is still on after a reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "pro",
+      "name": "prescription note still shows after a reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "plan": "pro",
+      "name": "0 console errors on the onboarding page",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

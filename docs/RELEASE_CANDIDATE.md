@@ -62,9 +62,30 @@ Passed (11):
 - AI coach is gated on Starter.
 - 0 console errors across the three plans checked.
 
-Not run (2):
-- Health-business toggle and prescription note on the onboarding summary. The seeded workspace has no setup run, and "Start setup" did not create one in the browser. The API path is covered by the suite.
+Not run (1):
 - Voice transcript in the inbox. `qa/phase3b_voice.py` posts to port 8000, and this QA backend runs on 8100. The transcript path is covered by the Phase 3B suite tests.
+
+### Onboarding: "Start setup" and the health toggle (re-checked)
+
+The earlier smoke reported that "Start setup" did not create a run. I re-ran it on a freshly rebuilt `wa_qa` (migrated, seeded, production build on `localhost:3100`, backend on `localhost:8100`) for the premium and pro workspaces (`qa/onboarding_check.mjs`):
+
+- Click "Start setup" → `POST /api/onboarding/runs` returned **201**. The next `GET /api/onboarding/current` returned the new run. Console: 0 errors. Both runs moved to `running` at 50% (the fake AI suggested an industry).
+- The earlier "no run" result was not reproduced. The earlier smoke checked for the toggle about 3 seconds after the click, did not wait for the run to load, and silenced click errors. It did not record the request, so its exact cause cannot be proven now.
+- Not a plan gate, role or account problem: both workspaces are owners, and the setup and toggle render for premium and pro. No code change was needed, so no fix commit.
+
+End-to-end onboarding in the browser (`qa/onboarding_e2e.mjs`, 18 checks, all passed, premium and pro). It used the runs created by the check above, so the click was not repeated here:
+
+- Health toggle starts off, with no prescription note.
+- Turning it on → `PUT /api/ai/health-business` 200, and the note "Prescription medicines can't be sold on WhatsApp" appears.
+- Industry set to Clinic → `POST /api/onboarding/runs/{id}/industry` 200.
+- After a reload the toggle is still on and the note still shows. 0 console errors.
+- Screenshots: `docs/qa/release/50_` to `54_` (before and after the Start setup click, the run card, health on, after reload).
+
+### Hotfix branch check
+
+- `git diff --stat origin/main..hotfix/followup-on-conflict` shows **three** files, not two: `backend/app/services/followups.py` (7 lines), `backend/tests/test_followups.py` (29 added lines) and `backend/tests/test_team_hub.py` (5 lines). The team hub change is the approved "include the fix" test change (it patches the team hub's clock to a fixed time).
+- `origin/main`'s `test_team_hub.py` has the `datetime` and `timezone` imports, and it passes 7 of 7 when run on its own. The missing-import error I hit came from my earlier conflict resolution on the release branch, which I already fixed (`0b73639`). So no import-fix commit was needed on the hotfix branch.
+- Full suite on the hotfix branch (`C:\talkforgrow\wap-hotfix`, `hotfix/followup-on-conflict` at `56c7109`): **187 passed, 0 failed**, 14:32:15–14:33:58 UTC. The hotfix worktree has an untracked `docs/HOTFIX_FOLLOWUP_ON_CONFLICT.md`, left uncommitted as before.
 
 Not in the smoke list: the ROI, revenue autopilot and AI actions pages were only checked for loading, not for their contents.
 
