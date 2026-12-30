@@ -129,9 +129,8 @@ async def test_hot_leads_and_deals(wsa, meta):
 
 async def test_daily_summary_only_inside_the_window(wsa, meta, monkeypatch):
     # Freeze the team hub's clock at 12:00 in Asia/Kolkata (06:30 UTC) so the hour check never depends on when the suite runs.
-    from tests.conftest import FROZEN_NOW
-    noon_ist = FROZEN_NOW.replace(hour=6, minute=30, second=0, microsecond=0)
-    monkeypatch.setattr(team_hub, "utcnow", lambda: noon_ist)
+    # The 24-hour window is checked against the real clock, so the inbound message still opens it.
+    monkeypatch.setattr(team_hub, "utcnow", lambda: datetime(2026, 12, 30, 6, 30, tzinfo=timezone.utc))
     await _register_rep(wsa)
     await wsa.put("/team-hub/settings", json={"daily_summary": True, "summary_hour": 0})
     await wsa.inbound("hi", from_=REP)  # opens the 24h window
