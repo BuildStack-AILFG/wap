@@ -1,0 +1,229 @@
+{
+  "at": "2026-12-30T15:33:45.428Z",
+  "results": [
+    {
+      "plan": "Starter",
+      "href": "/dashboard/ai-coach",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Starter",
+      "href": "/dashboard/ai-actions",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Starter",
+      "href": "/dashboard/roi",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Starter",
+      "href": "/dashboard/onboarding",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Starter",
+      "href": "/dashboard/revenue-autopilot",
+      "want": "Premium Plus",
+      "got": "Premium Plus",
+      "ok": true
+    },
+    {
+      "plan": "Starter",
+      "href": "/dashboard/ai-agent",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Starter",
+      "href": "/dashboard/sales-reports",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Starter",
+      "href": "/dashboard/conversation-analytics",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Pro",
+      "href": "/dashboard/ai-coach",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Pro",
+      "href": "/dashboard/ai-actions",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Pro",
+      "href": "/dashboard/roi",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Pro",
+      "href": "/dashboard/onboarding",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Pro",
+      "href": "/dashboard/revenue-autopilot",
+      "want": "Premium Plus",
+      "got": "Premium Plus",
+      "ok": true
+    },
+    {
+      "plan": "Pro",
+      "href": "/dashboard/ai-agent",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Pro",
+      "href": "/dashboard/sales-reports",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Pro",
+      "href": "/dashboard/conversation-analytics",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Premium",
+      "href": "/dashboard/ai-coach",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Premium",
+      "href": "/dashboard/ai-actions",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Premium",
+      "href": "/dashboard/roi",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Premium",
+      "href": "/dashboard/onboarding",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Premium",
+      "href": "/dashboard/revenue-autopilot",
+      "want": "Premium Plus",
+      "got": "Premium Plus",
+      "ok": true
+    },
+    {
+      "plan": "Premium",
+      "href": "/dashboard/ai-agent",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Premium",
+      "href": "/dashboard/sales-reports",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Premium",
+      "href": "/dashboard/conversation-analytics",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Premium Plus",
+      "href": "/dashboard/ai-coach",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Premium Plus",
+      "href": "/dashboard/ai-actions",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Premium Plus",
+      "href": "/dashboard/roi",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Premium Plus",
+      "href": "/dashboard/onboarding",
+      "want": "Premium",
+      "got": "Premium",
+      "ok": true
+    },
+    {
+      "plan": "Premium Plus",
+      "href": "/dashboard/revenue-autopilot",
+      "want": "Premium Plus",
+      "got": "Premium Plus",
+      "ok": true
+    },
+    {
+      "plan": "Premium Plus",
+      "href": "/dashboard/ai-agent",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Premium Plus",
+      "href": "/dashboard/sales-reports",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    },
+    {
+      "plan": "Premium Plus",
+      "href": "/dashboard/conversation-analytics",
+      "want": "no label",
+      "got": "no label",
+      "ok": true
+    }
+  ]
+}

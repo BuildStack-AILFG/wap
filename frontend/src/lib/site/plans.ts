@@ -39,6 +39,15 @@ export type FeatureKey = "ai_agent" | "conversation_analytics" | "campaign_repor
 export const PRO_PREMIUM_FEATURES: readonly FeatureKey[] = ["copilot", "template_autopilot", "revenue_autopilot", "roi_dashboard", "owner_briefing", "playbooks", "outcome_billing", "voice_notes", "review_engine", "ai_coach"];
 export const isProPremiumFeature = (key: FeatureKey) => (PRO_PREMIUM_FEATURES as readonly string[]).includes(key);
 
+/** The lowest plan that includes each Pro/Premium feature, shown as the label on its nav item. Mirrors app/services/plan_catalog.py:
+ *  the backend "pro" plan is named Premium and "premium" is Premium Plus. Starter and Pro switch all of these off. */
+export type TierLabel = "Pro" | "Premium" | "Premium Plus";
+export const FEATURE_TIER_LABEL: Partial<Record<FeatureKey, TierLabel>> = {
+  copilot: "Premium", template_autopilot: "Premium", owner_briefing: "Premium", roi_dashboard: "Premium", playbooks: "Premium",
+  voice_notes: "Premium", review_engine: "Premium", ai_coach: "Premium",
+  revenue_autopilot: "Premium Plus", outcome_billing: "Premium Plus",
+};
+
 /** What the free trial can and can't do (mirrors the trial row in the database). */
 export type TrialInfo = { days: number; limits: Limits; features: Record<FeatureKey, boolean> };
 

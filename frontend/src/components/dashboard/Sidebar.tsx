@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Lock, X } from "lucide-react";
-import { useIsLocked } from "./UpgradeGate";
+import { tierLabelForPath, useIsLocked } from "./UpgradeGate";
 import { QUICK_LINKS, NAV_GROUPS, RAIL_LINKS, SIDEBAR_WIDTH, type NavItem, type NavGroup } from "./navConfig";
 
 // Black + glass in the dark theme, cream + green in the light one — every colour below is a theme variable
@@ -35,6 +35,7 @@ function PanelRow({ item, active, onNavigate }: { item: NavItem; active: boolean
   const [hovered, setHovered] = useState(false);
   const Icon = item.icon;
   const locked = useIsLocked(item.href);
+  const tier = tierLabelForPath(item.href);
 
   return (
     <Link
@@ -58,7 +59,12 @@ function PanelRow({ item, active, onNavigate }: { item: NavItem; active: boolean
     >
       <Icon className="h-5 w-5 shrink-0" style={{ color: active ? ACCENT : TEXT_DEFAULT }} strokeWidth={1.75} />
       <span className="truncate">{item.label}</span>
-      {locked && <Lock className="ml-auto h-3.5 w-3.5 shrink-0" style={{ color: TEXT_DEFAULT }} strokeWidth={2} aria-label="Upgrade to unlock" />}
+      {(tier || locked) && (
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          {tier && <span className="rounded-full bg-violet-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">{tier}</span>}
+          {locked && <Lock className="h-3.5 w-3.5 shrink-0" style={{ color: TEXT_DEFAULT }} strokeWidth={2} aria-label="Upgrade to unlock" />}
+        </span>
+      )}
     </Link>
   );
 }
